@@ -1,0 +1,113 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snowfall 1.0\n"
+"PO-Revision-Date: 2026-12-11 00:00+0800\n"
+"Last-Translator: Snowfall contributors\n"
+"Language-Team: Simplified Chinese\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Accumulate drifts"
+msgstr "积雪"
+
+msgid "Accumulation"
+msgstr "积雪设置"
+
+msgid "Accumulation speed"
+msgstr "积雪速度"
+
+msgid "Amount of snow"
+msgstr "雪花密度"
+
+msgid "Behavior"
+msgstr "行为"
+
+msgid "Bottom of the screen"
+msgstr "屏幕底部"
+
+msgid "Cursor plows snow"
+msgstr "鼠标扫雪"
+
+msgid "Drifts"
+msgstr "积雪"
+
+msgid "Flake size"
+msgstr "雪花大小"
+
+msgid "Frame rate"
+msgstr "帧率"
+
+msgid "Ground drift height"
+msgstr "屏幕底部积雪高度"
+
+msgid "Heavy"
+msgstr "大雪"
+
+msgid "Hide in fullscreen apps"
+msgstr "全屏时隐藏"
+
+msgid "Intensity"
+msgstr "强度"
+
+msgid "Keyboard shortcuts"
+msgstr "快捷键"
+
+msgid "Light"
+msgstr "小雪"
+
+msgid "Melt"
+msgstr "融化积雪"
+
+msgid "No snow"
+msgstr "无雪"
+
+msgid "On the dock / taskbar"
+msgstr "程序坞或任务栏顶部"
+
+msgid "On windows"
+msgstr "窗口顶部"
+
+msgid "Settings…"
+msgstr "设置…"
+
+msgid "Snow"
+msgstr "降雪"
+
+msgid "Snow behind windows"
+msgstr "雪花显示在窗口后面"
+
+msgid "Snow enabled"
+msgstr "启用降雪"
+
+msgid "Snowfall"
+msgstr "飘雪"
+
+msgid "Steady"
+msgstr "中雪"
+
+msgid "Sweep away all snow"
+msgstr "清除全部积雪"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Toggle snow on/off"
+msgstr "开启或关闭降雪"
+
+msgid "Top bar icon"
+msgstr "顶栏图标"
+
+msgid "Use the format <Super><Alt>s and apply the change with the button on the right."
+msgstr "使用 <Super><Alt>s 格式，并点击右侧按钮应用。"
+
+msgid "Variable"
+msgstr "动态变化"
+
+msgid "Wind"
+msgstr "风力"
+
+msgid "Window and dock drift height"
+msgstr "窗口和程序坞积雪高度"

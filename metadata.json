@@ -1,0 +1,8 @@
+{
+  "uuid": "snowfall@dingjingmaster.github.io",
+  "name": "Snowfall",
+  "description": "Let snow fall and settle on your GNOME desktop.",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.dingjing-snowfall",
+  "gettext-domain": "snowfall@dingjingmaster.github.io"
+}
