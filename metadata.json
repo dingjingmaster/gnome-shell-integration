@@ -1,7 +1,7 @@
 {
   "uuid": "snowfall@dingjingmaster.github.io",
   "name": "GNOME Shell Integration",
-  "description": "Desktop snowfall, Compiz-style windows, Bing wallpaper, Ripple, a status tray, and a taskbar.",
+  "description": "Desktop snowfall, Compiz-style windows, Bing wallpaper, Ripple, a status tray, a taskbar, and desktop icons.",
   "shell-version": [
     "50"
   ],

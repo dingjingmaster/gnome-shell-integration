@@ -6,6 +6,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {desktopIconsSchema} from './desktop-icons/settings.js';
 import {DURATION_STEP, MAX_DURATION, MIN_DURATION} from './ripple/constants.js';
 import EffectStorage from './ripple/core/effect/effect_storage.js';
 import {Keys as RippleKeys} from './ripple/enums.js';
@@ -67,6 +68,14 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         window.add(taskbar);
         fillTaskbarPage(window, taskbar, () => this.getSettings(simpleTaskbarSchema),
             this.dir.get_child('simple-taskbar').get_path(), t);
+
+        const desktopIcons = new Adw.PreferencesPage({
+            name: 'desktop-icons',
+            title: t('Desktop Icons'),
+            icon_name: 'user-desktop-symbolic',
+        });
+        window.add(desktopIcons);
+        this.fillDesktopIconsPage(window, desktopIcons, this.getSettings(desktopIconsSchema), t);
     }
 
     pageControls(window, page, settings) {
@@ -362,6 +371,92 @@ export default class IntegrationPreferences extends ExtensionPreferences {
             if (!closed)
                 console.warn(`Ripple: ${error.message}`);
         });
+    }
+
+    fillDesktopIconsPage(window, page, settings, t) {
+        const {group, addSwitch, subscriptions} = this.pageControls(window, page, settings);
+        const choose = (section, source, key, title, choices) => {
+            const values = choices.map(([value]) => value);
+            const row = new Adw.ComboRow({
+                title,
+                model: Gtk.StringList.new(choices.map(([, label]) => label)),
+                selected: values.indexOf(source.get_string(key)),
+            });
+            row.connect('notify::selected', () => {
+                const value = values[row.selected];
+                if (value && source.get_string(key) !== value)
+                    source.set_string(key, value);
+            });
+            const id = source.connect(`changed::${key}`, () => {
+                row.selected = values.indexOf(source.get_string(key));
+            });
+            if (source === settings)
+                subscriptions.push(id);
+            else
+                window.connect('close-request', () => { source.disconnect(id); return false; });
+            section.add(row);
+        };
+
+        const appearance = group(t('Icons'));
+        addSwitch(appearance, 'enabled', t('Enable Desktop Icons'));
+        choose(appearance, settings, 'icon-size', t('Icon size'), [
+            ['tiny', t('Tiny')], ['small', t('Small')], ['standard', t('Standard')], ['large', t('Large')],
+        ]);
+        addSwitch(appearance, 'show-home', t('Show Home folder'));
+        addSwitch(appearance, 'show-trash', t('Show Trash'));
+        addSwitch(appearance, 'show-volumes', t('Show external drives'));
+        addSwitch(appearance, 'show-network-volumes', t('Show mounted network drives'));
+        addSwitch(appearance, 'show-link-emblem', t('Show symbolic link emblems'));
+        addSwitch(appearance, 'dark-text-in-labels', t('Use dark icon labels'));
+
+        const layout = group(t('Arrangement'));
+        choose(layout, settings, 'start-corner', t('Starting corner'), [
+            ['top-left', t('Top left')], ['top-right', t('Top right')],
+            ['bottom-left', t('Bottom left')], ['bottom-right', t('Bottom right')],
+        ]);
+        addSwitch(layout, 'keep-arranged', t('Keep icons arranged'));
+        choose(layout, settings, 'arrangeorder', t('Sort order'), [
+            ['NAME', t('Name')], ['DESCENDINGNAME', t('Name descending')],
+            ['MODIFIEDTIME', t('Modified time')], ['KIND', t('File type')], ['SIZE', t('File size')],
+        ]);
+        addSwitch(layout, 'keep-stacked', t('Stack files by type'));
+        addSwitch(layout, 'sort-special-folders', t('Sort Home, Trash, and drives with other icons'));
+        addSwitch(layout, 'add-volumes-opposite', t('Place drives on the opposite side'));
+        addSwitch(layout, 'show-drop-place', t('Highlight the drop position'));
+
+        const schemaSource = Gio.SettingsSchemaSource.get_default();
+        const nautilus = schemaSource.lookup('org.gnome.nautilus.preferences', true);
+        const fileChooser = schemaSource.lookup('org.gtk.Settings.FileChooser', true);
+        if (nautilus || fileChooser) {
+            const shared = group(t('Settings shared with Files'));
+            if (nautilus) {
+                const files = new Gio.Settings({settings_schema: nautilus});
+                choose(shared, files, 'click-policy', t('Open files with'), [
+                    ['single', t('Single click')], ['double', t('Double click')],
+                ]);
+                choose(shared, files, 'show-image-thumbnails', t('Show image thumbnails'), [
+                    ['never', t('Never')], ['local-only', t('Local files only')], ['always', t('Always')],
+                ]);
+                const deleteRow = new Adw.SwitchRow({title: t('Show Delete Permanently')});
+                files.bind('show-delete-permanently', deleteRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+                shared.add(deleteRow);
+            }
+            if (fileChooser) {
+                const gtk = new Gio.Settings({settings_schema: fileChooser});
+                const hidden = new Adw.SwitchRow({title: t('Show hidden files')});
+                gtk.bind('show-hidden', hidden, 'active', Gio.SettingsBindFlags.DEFAULT);
+                shared.add(hidden);
+            }
+        }
+
+        const showRequestedPage = () => {
+            if (settings.get_boolean('open-preferences')) {
+                window.set_visible_page(page);
+                settings.set_boolean('open-preferences', false);
+            }
+        };
+        subscriptions.push(settings.connect('changed::open-preferences', showRequestedPage));
+        showRequestedPage();
     }
 
 }

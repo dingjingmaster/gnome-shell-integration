@@ -9,6 +9,8 @@ import * as Menu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {BingWallpaper} from './bing.js';
 import {Compiz} from './compiz.js';
+import {DesktopIcons} from './desktop-icons.js';
+import {desktopIconsSchema} from './desktop-icons/settings.js';
 import {Ripple} from './ripple.js';
 import {Snow} from './snow.js';
 import {SimpleTaskbar} from './simple-taskbar.js';
@@ -35,7 +37,16 @@ export default class Integration extends Extension {
         }
     }
 
+    get DesktopIconsUsableArea() {
+        return this.desktopIcons?.engine?.DesktopIconsUsableArea ?? null;
+    }
+
     startDesktop() {
+        const iconSettings = this.getSettings(desktopIconsSchema);
+        this.desktopIcons = new DesktopIcons(iconSettings, this.dir.get_child('desktop-icons').get_path(), () => {
+            iconSettings.set_boolean('open-preferences', true);
+            this.openPreferences();
+        });
         this.tray = new StatusTray(this.getSettings(statusTraySchema), this.dir.get_child('status-tray').get_path());
         this.taskbar = new SimpleTaskbar(this.dir.get_child('simple-taskbar'),
             () => this.getSettings(simpleTaskbarSchema), () => this.openTaskbarPreferences());
@@ -136,6 +147,8 @@ export default class Integration extends Extension {
         this.bing.destroy();
         this.tray.destroy();
         this.taskbar.destroy();
+        this.desktopIcons.destroy();
+        this.desktopIcons = null;
         this.tray = this.taskbar = null;
         this.compiz = this.bing = null;
         this.indicator = this.icon = this.switches = this.intensities = this.snow = null;

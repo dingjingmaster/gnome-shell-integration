@@ -1,6 +1,6 @@
 # GNOME Shell Integration
 
-GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」「涟漪」「状态托盘」和「简洁任务栏」六个标签页。
+GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」「涟漪」「状态托盘」「简洁任务栏」和「桌面图标」七个标签页。
 
 ## 飘雪
 
@@ -34,12 +34,18 @@ GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz �
 
 任务栏代码来自 [Simple Taskbar](https://github.com/Sultech/simple-taskbar)（GPL-2.0-or-later）。集成版提供任务栏、Dock 和 GNOME 面板布局。
 
+## 桌面图标
+
+桌面文件、主文件夹、回收站和挂载驱动器在桌面上显示，支持拖放、自动排序和堆叠。默认值沿用本机 DING 的当前配置。点击方式、缩略图和隐藏文件继续与文件管理器共享设置。原版 DING 运行时，集成版暂停接管桌面图标。
+
+桌面图标代码来自 Sergio Costas 的 [Desktop Icons NG](https://gitlab.com/rastersoft/desktop-icons-ng)（GPL-3.0-only）。
+
 ## 安装
 
 在项目根目录打包，然后在运行 GNOME Shell 50 的机器上安装生成的 ZIP。
 
 ```sh
-gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --extra-source=status-tray.js --extra-source=status-tray --extra-source=simple-taskbar.js --extra-source=simple-taskbar --extra-source=LICENSE --podir="$PWD/po" .
+gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --extra-source=status-tray.js --extra-source=status-tray --extra-source=simple-taskbar.js --extra-source=simple-taskbar --extra-source=desktop-icons.js --extra-source=desktop-icons --extra-source=LICENSE --podir="$PWD/po" .
 gnome-extensions install snowfall@dingjingmaster.github.io.shell-extension.zip
 ```
 

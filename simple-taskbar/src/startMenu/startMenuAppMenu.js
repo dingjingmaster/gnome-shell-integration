@@ -4,6 +4,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {translate as _} from '../../translation.js';
 
@@ -257,7 +258,9 @@ export class StartMenuAppMenu extends TaskbarAppMenu {
     }
 
     _desktopIconsActive() {
-        return DESKTOP_ICON_EXTENSIONS.some(extensionIsActive);
+        const integration = Main.extensionManager.lookup('snowfall@dingjingmaster.github.io');
+        return Boolean(integration?.stateObj?.DesktopIconsUsableArea) ||
+            DESKTOP_ICON_EXTENSIONS.some(extensionIsActive);
     }
 
     async _fileExists(file, cancellable = null) {
