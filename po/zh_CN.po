@@ -582,3 +582,9 @@ msgstr "状态托盘"
 
 msgid "Loading…"
 msgstr "正在加载…"
+
+msgid "Simple Taskbar"
+msgstr "简洁任务栏"
+
+msgid "Enable Simple Taskbar"
+msgstr "启用简洁任务栏"

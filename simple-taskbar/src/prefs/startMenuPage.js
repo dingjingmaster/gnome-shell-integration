@@ -1,0 +1,678 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 sultech
+
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import GioUnix from 'gi://GioUnix';
+import Gtk from 'gi://Gtk';
+
+import {translate as _} from '../../translation.js';
+
+import {panelApplicationSettings} from '../shared/defaultPanelWindowSettings.js';
+import {isDefaultPanelWithoutDock} from '../shared/panelModeProfiles.js';
+import {
+    START_BUTTON_LOCATION_KEY,
+    dynamicTaskbarEnabled,
+    panelStartButtonPosition,
+    startButtonAlignmentKey,
+    startButtonInPanel,
+} from '../shared/panelModeSettings.js';
+import {
+    getStartIconDisplayName,
+    StartIconChooserDialog,
+} from './startIconChooser.js';
+import {axisPanelPositions} from './panelPositionChoices.js';
+import {activePanelPosition} from '../shared/panelPositionUtils.js';
+import {SettingsSubpage} from './settingsSubpage.js';
+import {startButtonPlaced} from '../shared/startButtonLocation.js';
+import {
+    addComboRow,
+    createSwitchRow,
+    setButtonIcon,
+} from './preferencesWidgets.js';
+import {
+    DISKS_APP_ID,
+    LOGS_APP_ID,
+    SETTINGS_APP_ID,
+    TERMINAL_APP_IDS,
+    findInstalledApp,
+    taskManagerCandidates,
+} from '../shared/systemApps.js';
+import {addSliderRow} from './sliderRow.js';
+import {addStartMenuKeybindingsGroup} from './startMenuKeybindingsGroup.js';
+import {addStartMenuAppearanceGroup} from './startMenuAppearanceGroup.js';
+import {addStartMenuFoldersGroup} from './startMenuFoldersGroup.js';
+
+export function addStartMenuPage({
+    window,
+    page: startMenuPage,
+    settings,
+    connectSettings,
+    extensionPath,
+    panelPositions,
+    blurMyShellPanelBlurEnabled,
+    blurMyShellPopupBlurEnabled,
+}) {
+    const startButtonHubGroup = new Adw.PreferencesGroup({
+        title: _('Start Button'),
+    });
+    startMenuPage.add(startButtonHubGroup);
+    const startButtonSubpage = new SettingsSubpage(window, startButtonHubGroup, {
+        title: _('Start Button Options'),
+        subtitle: _('Alignment, padding, icon, and separator'),
+        iconName: 'start-here-symbolic',
+    });
+
+    const startMenuHubGroup = new Adw.PreferencesGroup({
+        title: _('Start Menu'),
+        description: _('Configure the optional Start menu.'),
+    });
+    startMenuPage.add(startMenuHubGroup);
+
+    const showRequestedPage = () => {
+        const target = settings.get_string('target-prefs-page');
+        if (target) {
+            window.set_visible_page(startMenuPage);
+            settings.set_string('target-prefs-page', '');
+        }
+    };
+    connectSettings(
+        settings,
+        'changed::target-prefs-page',
+        showRequestedPage
+    );
+    showRequestedPage();
+
+    const startButtonAlignmentGroup = startButtonSubpage.addGroup({
+        title: _('Start Button Alignment'),
+        description: _(
+            'Choose the Start button position or follow application alignment'
+        ),
+    });
+
+    const followAppAlignmentKey = () =>
+        startButtonAlignmentKey(settings, 'start-button-follow-app-alignment');
+    const startPositionKey = () =>
+        startButtonAlignmentKey(settings, 'start-button-position');
+    const effectiveStartButtonPosition = () => panelStartButtonPosition(
+        startButtonInPanel(settings) ? panelApplicationSettings(settings) : settings
+    );
+    const startButtonPositionKeys = [
+        'taskbar-dynamic',
+        'app-alignment',
+        'start-button-position',
+        'default-panel-start-button-position',
+        'default-panel-window-app-alignment',
+        'default-panel-show-running-windows',
+        'dock-mode',
+        'dock-panel-mode',
+        'default-gnome-panel',
+        START_BUTTON_LOCATION_KEY,
+    ];
+    const followAppAlignmentSwitch = new Adw.SwitchRow({
+        title: _('Follow Application Alignment'),
+        subtitle: _('Move the Start button with the application icons'),
+        active: settings.get_boolean(followAppAlignmentKey()),
+    });
+    startButtonAlignmentGroup.add(followAppAlignmentSwitch);
+    followAppAlignmentSwitch.connect('notify::active', widget => {
+        if (settings.get_boolean(followAppAlignmentKey()) !== widget.active)
+            settings.set_boolean(followAppAlignmentKey(), widget.active);
+    });
+    for (const key of [
+        'start-button-follow-app-alignment',
+        'default-panel-start-button-follow-app-alignment',
+        START_BUTTON_LOCATION_KEY,
+        'default-gnome-panel',
+    ]) {
+        connectSettings(settings, `changed::${key}`, () => {
+            followAppAlignmentSwitch.active = settings.get_boolean(followAppAlignmentKey());
+        });
+    }
+
+    const startPositionRow = addComboRow(
+        startButtonAlignmentGroup,
+        settings,
+        {
+            key: 'start-button-position',
+            getValue: () => dynamicTaskbarEnabled(settings)
+                ? 'center' : settings.get_string(startPositionKey()),
+            setValue: value => settings.set_string(startPositionKey(), value),
+            title: _('Manual Alignment'),
+            subtitle: _(
+                'Used when the Start button does not follow applications'
+            ),
+            choices: panelPositions,
+            choicesProvider: () => axisPanelPositions(
+                startButtonInPanel(settings)
+                    ? settings.get_string('panel-position')
+                    : activePanelPosition(settings),
+                panelPositions
+            ),
+            choicesChangedKeys: [
+                'panel-position',
+                'dock-position',
+                'dock-mode',
+                'taskbar-dynamic',
+                'default-gnome-panel',
+                START_BUTTON_LOCATION_KEY,
+                'default-panel-start-button-position',
+            ],
+        },
+        connectSettings
+    );
+    const startLocationRow = addComboRow(
+        startButtonAlignmentGroup,
+        settings,
+        {
+            key: START_BUTTON_LOCATION_KEY,
+            title: _('Location'),
+            choices: [],
+            choicesProvider: () => [
+                {
+                    value: 'dock',
+                    label: settings.get_boolean('dock-mode') ? _('Dock') : _('Hidden'),
+                },
+                {value: 'panel', label: _('Panel')},
+            ],
+            choicesChangedKeys: ['dock-mode'],
+        },
+        connectSettings
+    );
+    const updateStartPositionRow = () => {
+        const defaultPanel = isDefaultPanelWithoutDock(settings);
+        const windowsXpTheme = settings.get_boolean(
+            'windows-xp-theme-enabled'
+        );
+        const dockMode = settings.get_boolean('dock-mode');
+        const dockPanelMode = settings.get_boolean('dock-panel-mode');
+        const inPanel = startButtonInPanel(settings);
+        startPositionRow.sensitive =
+            !windowsXpTheme && !dynamicTaskbarEnabled(settings) &&
+            !followAppAlignmentSwitch.active &&
+            (inPanel || (!defaultPanel && (!dockMode || dockPanelMode)));
+        followAppAlignmentSwitch.sensitive =
+            (inPanel || !defaultPanel) && !windowsXpTheme && !dynamicTaskbarEnabled(settings);
+        startLocationRow.sensitive = settings.get_boolean('default-gnome-panel');
+        startLocationRow.subtitle = dockMode
+            ? _('Place the Start button in the Dock or the panel in Default Panel mode')
+            : _('The Dock is off, so the Start button is hidden unless it is in the panel');
+        startButtonAlignmentGroup.sensitive = !windowsXpTheme;
+    };
+    followAppAlignmentSwitch.connect(
+        'notify::active',
+        updateStartPositionRow
+    );
+    connectSettings(
+        settings,
+        'changed::default-gnome-panel',
+        updateStartPositionRow
+    );
+    connectSettings(settings, 'changed::taskbar-dynamic', updateStartPositionRow);
+    connectSettings(settings, 'changed::dock-mode', updateStartPositionRow);
+    connectSettings(settings, `changed::${START_BUTTON_LOCATION_KEY}`, updateStartPositionRow);
+    connectSettings(
+        settings,
+        'changed::dock-panel-mode',
+        updateStartPositionRow
+    );
+    connectSettings(
+        settings,
+        'changed::windows-xp-theme-enabled',
+        updateStartPositionRow
+    );
+    updateStartPositionRow();
+
+    const startButtonAppearanceGroup = startButtonSubpage.addGroup({
+        title: _('Start Button Appearance'),
+        description: _('Configure padding, separators, icons, and button visibility'),
+    });
+
+    const startButtonPaddingRow = addSliderRow(
+        startButtonAppearanceGroup,
+        settings,
+        {
+            key: 'start-button-padding',
+            title: _('Start Button Padding'),
+            subtitle: _(
+                'Space between the Start icon and the panel edge in pixels when positioned at either end'
+            ),
+            lower: 0,
+            upper: 20,
+        },
+        connectSettings
+    );
+    const updateStartButtonPaddingRow = () => {
+        const defaultPanel = isDefaultPanelWithoutDock(settings);
+        const dockMode = settings.get_boolean('dock-mode');
+        const dockPanelMode = settings.get_boolean('dock-panel-mode');
+        const windowsXpTheme = settings.get_boolean(
+            'windows-xp-theme-enabled'
+        );
+        const inPanel = startButtonInPanel(settings);
+        const startButtonPosition = effectiveStartButtonPosition();
+        const available = (startButtonPosition === 'left' ||
+            startButtonPosition === 'right') &&
+            (inPanel || !dockMode || dockPanelMode);
+        startButtonPaddingRow.sensitive =
+            (inPanel || !defaultPanel) && !windowsXpTheme && available;
+    };
+    followAppAlignmentSwitch.connect(
+        'notify::active',
+        updateStartButtonPaddingRow
+    );
+    for (const key of startButtonPositionKeys) {
+        connectSettings(
+            settings,
+            `changed::${key}`,
+            updateStartButtonPaddingRow
+        );
+    }
+    updateStartButtonPaddingRow();
+
+    const startButtonSeparatorSwitch = createSwitchRow(settings, {
+        key: 'show-start-button-separator',
+        title: _('Show Start Button Separator'),
+        subtitle: _('Show a line between the Start button and applications'),
+    });
+
+    const customIconRow = new Adw.ActionRow({
+        title: _('Custom Start Button Icon'),
+    });
+    const clearCustomIconButton = new Gtk.Button({
+        tooltip_text: _('Use the built-in icon'),
+        valign: Gtk.Align.CENTER,
+    });
+    setButtonIcon(clearCustomIconButton, 'edit-clear-symbolic');
+    const chooseCustomIconButton = new Gtk.Button({
+        label: _('Choose…'),
+        valign: Gtk.Align.CENTER,
+    });
+    customIconRow.add_suffix(clearCustomIconButton);
+    customIconRow.add_suffix(chooseCustomIconButton);
+    customIconRow.activatable_widget = chooseCustomIconButton;
+    startButtonAppearanceGroup.add(customIconRow);
+    startButtonAppearanceGroup.add(startButtonSeparatorSwitch);
+
+    const updateCustomIconRow = () => {
+        const location = settings.get_string(
+            'start-button-custom-icon'
+        );
+        if (location) {
+            customIconRow.subtitle =
+                getStartIconDisplayName(location);
+        } else {
+            customIconRow.subtitle = _('Using the built-in icon');
+        }
+        clearCustomIconButton.visible = Boolean(location);
+    };
+    chooseCustomIconButton.connect('clicked', () => {
+        const dialog = new StartIconChooserDialog({
+            extensionPath: extensionPath,
+            settings: settings,
+            parent: window,
+        });
+        dialog.present();
+    });
+    clearCustomIconButton.connect('clicked', () => {
+        settings.set_string('start-button-custom-icon', '');
+    });
+    connectSettings(
+        settings,
+        'changed::start-button-custom-icon',
+        updateCustomIconRow
+    );
+    updateCustomIconRow();
+
+    const syncXpStartButtonControls = () => {
+        const enabled = settings.get_boolean(
+            'windows-xp-theme-enabled'
+        );
+        updateStartButtonPaddingRow();
+        startButtonSeparatorSwitch.sensitive = !enabled;
+        customIconRow.sensitive = !enabled;
+        startButtonAppearanceGroup.sensitive = !enabled;
+    };
+    connectSettings(
+        settings,
+        'changed::windows-xp-theme-enabled',
+        syncXpStartButtonControls
+    );
+    syncXpStartButtonControls();
+
+    const windowsStartMenuSwitch = createSwitchRow(settings, {
+        key: 'windows-start-menu-enabled',
+        title: _('Start Menu'),
+        subtitle: _('Replace the GNOME app grid with an Eleven-style menu'),
+    });
+    startMenuHubGroup.add(windowsStartMenuSwitch);
+    const spotlightSwitch = createSwitchRow(settings, {
+        key: 'spotlight-enabled',
+        title: _('Spotlight Search'),
+        subtitle: _('Search apps, files, settings and more from anywhere with a keyboard shortcut'),
+    });
+    startMenuHubGroup.add(spotlightSwitch);
+    const elevenEnabled = () => windowsStartMenuSwitch.active && startButtonPlaced(settings);
+    const onElevenChanged = callback => {
+        windowsStartMenuSwitch.connect('notify::active', callback);
+        for (const key of ['default-gnome-panel', 'dock-mode', START_BUTTON_LOCATION_KEY])
+            connectSettings(settings, `changed::${key}`, callback);
+    };
+    const anyMenuEnabled = () => elevenEnabled() || spotlightSwitch.active;
+    const onMenuChanged = callback => {
+        onElevenChanged(callback);
+        spotlightSwitch.connect('notify::active', callback);
+    };
+    const menuOptionsSubpage = new SettingsSubpage(window, startMenuHubGroup, {
+        title: _('Start Menu Options'),
+        subtitle: _('Configure Start Menu content and behavior'),
+        iconName: 'view-grid-symbolic',
+    });
+    const menuAppearanceSubpage = new SettingsSubpage(window, startMenuHubGroup, {
+        title: _('Start Menu Appearance'),
+        subtitle: _('Configure the Start Menu theme and transparency'),
+        iconName: 'preferences-color-symbolic',
+    });
+    const foldersSubpage = new SettingsSubpage(window, startMenuHubGroup, {
+        title: _('Folder Shortcuts'),
+        subtitle: _('Choose which folders appear beside the Settings icon'),
+        iconName: 'folder-symbolic',
+    });
+    const contextMenuSubpage = new SettingsSubpage(window, startMenuHubGroup, {
+        title: _('Start Button Context Menu'),
+        subtitle: _('Choose which shortcuts appear in the Start button’s context menu'),
+        iconName: 'open-menu-symbolic',
+    });
+    const keyboardSubpage = new SettingsSubpage(window, startMenuHubGroup, {
+        title: _('Keyboard Shortcuts'),
+        subtitle: _('Configure Start menu shortcuts'),
+        iconName: 'preferences-desktop-keyboard-shortcuts-symbolic',
+    });
+    const syncStartMenuSubpages = () => {
+        for (const subpage of [menuOptionsSubpage, menuAppearanceSubpage, keyboardSubpage])
+            subpage.row.sensitive = anyMenuEnabled();
+        for (const subpage of [foldersSubpage, contextMenuSubpage])
+            subpage.row.sensitive = elevenEnabled();
+    };
+    onMenuChanged(syncStartMenuSubpages);
+    syncStartMenuSubpages();
+    addStartMenuKeybindingsGroup({
+        window,
+        settings,
+        connectSettings,
+        keyboardSubpage,
+        elevenEnabled,
+        onElevenChanged,
+        spotlightSwitch,
+    });
+
+    const startMenuOptionsGroup = menuOptionsSubpage.addGroup({
+        title: _('Start Menu Options'),
+        description: _('Configure Start Menu content and behavior'),
+    });
+
+    const profilePictureSwitch = createSwitchRow(settings, {
+        key: 'start-menu-show-profile-picture',
+        title: _('Show Profile Picture'),
+        subtitle: _('Use your account picture in the Start Menu'),
+    });
+
+    const powerOptionsSwitch = createSwitchRow(settings, {
+        key: 'start-menu-power-options-enabled',
+        title: _('Power Options in Start Menu'),
+        subtitle: _(
+            'Show power actions here instead of in Quick Settings'
+        ),
+    });
+
+    const openAllAppsSwitch = createSwitchRow(settings, {
+        key: 'start-menu-open-all-apps',
+        title: _('Open All Apps by Default'),
+        subtitle: _('Skip Pinned and open directly to applications and categories'),
+    });
+
+    const recommendedAppsSwitch = createSwitchRow(settings, {
+        key: 'start-menu-recommended-apps',
+        title: _('Show Recommended Apps'),
+        subtitle: _('Display frequently used applications below pinned apps'),
+    });
+    const hidePinnedAppTitlesSwitch = createSwitchRow(settings, {
+        key: 'start-menu-hide-pinned-app-titles',
+        title: _('Hide Pinned App Titles'),
+        subtitle: _(
+            'Hide the names below pinned icons and show them in a tooltip when hovered'
+        ),
+    });
+    const runningIndicatorsSwitch = createSwitchRow(settings, {
+        key: 'start-menu-running-indicators',
+        title: _('Show Running App Indicators'),
+        subtitle: _('Show taskbar-style indicators below running application icons'),
+    });
+    startMenuOptionsGroup.add(recommendedAppsSwitch);
+    startMenuOptionsGroup.add(powerOptionsSwitch);
+    startMenuOptionsGroup.add(openAllAppsSwitch);
+    startMenuOptionsGroup.add(profilePictureSwitch);
+    startMenuOptionsGroup.add(hidePinnedAppTitlesSwitch);
+    startMenuOptionsGroup.add(runningIndicatorsSwitch);
+    const updateRecommendedAppsSwitch = () => {
+        const sensitive = elevenEnabled() &&
+            !openAllAppsSwitch.active;
+        recommendedAppsSwitch.sensitive = sensitive;
+        hidePinnedAppTitlesSwitch.sensitive = sensitive;
+    };
+    onElevenChanged(updateRecommendedAppsSwitch);
+    openAllAppsSwitch.connect(
+        'notify::active',
+        updateRecommendedAppsSwitch
+    );
+    updateRecommendedAppsSwitch();
+    const updateRunningIndicatorsSwitch = () => {
+        runningIndicatorsSwitch.sensitive = anyMenuEnabled() &&
+            !settings.get_boolean('windows-xp-theme-enabled');
+    };
+    onMenuChanged(updateRunningIndicatorsSwitch);
+    connectSettings(
+        settings,
+        'changed::windows-xp-theme-enabled',
+        updateRunningIndicatorsSwitch
+    );
+    updateRunningIndicatorsSwitch();
+
+    const appCategoriesSwitch = createSwitchRow(settings, {
+        key: 'start-menu-app-categories',
+        title: _('Organize All Apps into Categories'),
+        subtitle: _('Browse applications by category in the Start menu'),
+    });
+    startMenuOptionsGroup.add(appCategoriesSwitch);
+    const syncElevenOnlyRows = () => {
+        for (const row of [
+            profilePictureSwitch,
+            powerOptionsSwitch,
+            openAllAppsSwitch,
+            appCategoriesSwitch,
+        ])
+            row.sensitive = elevenEnabled();
+    };
+    onElevenChanged(syncElevenOnlyRows);
+    syncElevenOnlyRows();
+
+    const gnomeStartButtonVisibleSwitch = createSwitchRow(settings, {
+        key: 'gnome-start-button-visible',
+        title: _('Show App Grid Button'),
+        subtitle: _('Show a Start button that opens the GNOME app grid when the Start Menu is disabled'),
+    });
+    startButtonAppearanceGroup.add(gnomeStartButtonVisibleSwitch);
+    const updateGnomeStartButtonVisibleSwitch = () => {
+        gnomeStartButtonVisibleSwitch.sensitive =
+            !windowsStartMenuSwitch.active;
+    };
+    windowsStartMenuSwitch.connect(
+        'notify::active',
+        updateGnomeStartButtonVisibleSwitch
+    );
+    updateGnomeStartButtonVisibleSwitch();
+
+    const syncStartMenuTransparency = addStartMenuAppearanceGroup({
+        settings,
+        connectSettings,
+        menuAppearanceSubpage,
+        menuEnabled: anyMenuEnabled,
+        onMenuChanged,
+        blurMyShellPanelBlurEnabled,
+        blurMyShellPopupBlurEnabled,
+    });
+
+    addStartMenuFoldersGroup({settings, foldersSubpage, elevenEnabled, onElevenChanged});
+
+    const hasInstalledApp = appIds =>
+        Boolean(findInstalledApp(appIds, appId => GioUnix.DesktopAppInfo.new(appId)));
+    const hasSettingsApp = hasInstalledApp([SETTINGS_APP_ID]);
+    const hasTerminalApp = hasInstalledApp(TERMINAL_APP_IDS);
+    const hasTaskManagerApp = hasInstalledApp(
+        taskManagerCandidates(settings.get_string('task-manager-app'))
+    );
+    const hasFileManager = Boolean(
+        Gio.app_info_get_default_for_type('inode/directory', false)
+    );
+    const contextMenuOptions = [
+        {
+            key: 'start-menu-context-installed-apps',
+            title: _('Installed Apps'),
+            subtitle: _('Open installed applications in Settings'),
+            available: hasSettingsApp,
+        },
+        {
+            key: 'start-menu-context-event-viewer',
+            title: _('Event Viewer'),
+            subtitle: _('Open system logs'),
+            available: hasInstalledApp([LOGS_APP_ID]),
+        },
+        {
+            key: 'start-menu-context-system',
+            title: _('System'),
+            subtitle: _('Open system information in Settings'),
+            available: hasSettingsApp,
+        },
+        {
+            key: 'start-menu-context-network',
+            title: _('Network Connections'),
+            subtitle: _('Open network settings'),
+            available: hasSettingsApp,
+        },
+        {
+            key: 'start-menu-context-disk-management',
+            title: _('Disk Management'),
+            subtitle: _('Open GNOME Disks'),
+            available: hasInstalledApp([DISKS_APP_ID]),
+        },
+        {
+            key: 'start-menu-context-terminal',
+            title: _('Terminal'),
+            subtitle: _('Open the available terminal application'),
+            available: hasTerminalApp,
+        },
+        {
+            key: 'start-menu-context-task-manager',
+            title: _('Task Manager'),
+            subtitle: _('Open the configured task manager'),
+            available: hasTaskManagerApp,
+        },
+        {
+            key: 'start-menu-context-file-manager',
+            title: _('File Explorer'),
+            subtitle: _('Open the default file manager'),
+            available: hasFileManager,
+        },
+        {
+            key: 'start-menu-context-run',
+            title: _('Run'),
+            subtitle: _('Open the Run Command dialog'),
+            available: true,
+        },
+        {
+            key: 'start-menu-context-show-desktop',
+            title: _('Desktop'),
+            subtitle: _('Show the desktop'),
+            available: true,
+        },
+    ];
+    const startMenuContextMenuGroup = contextMenuSubpage.addGroup({
+        title: _('Start Button Context Menu'),
+        description: _(
+            'Choose which shortcuts appear in the Start button’s context menu'
+        ),
+    });
+    const startMenuContextMenuSwitch = createSwitchRow(settings, {
+        key: 'start-menu-context-menu-enabled',
+        title: _('Show Context Menu Shortcuts'),
+        subtitle: _('Add selected system shortcuts to the Start button context menu'),
+    });
+    startMenuContextMenuGroup.add(startMenuContextMenuSwitch);
+    const startMenuContextMenuRows = [];
+    for (const option of contextMenuOptions) {
+        if (!option.available)
+            continue;
+
+        const row = createSwitchRow(settings, option);
+        startMenuContextMenuGroup.add(row);
+        startMenuContextMenuRows.push(row);
+    }
+    const updateStartMenuContextMenuControls = () => {
+        startMenuContextMenuGroup.sensitive = elevenEnabled();
+        const sensitive = elevenEnabled() &&
+            startMenuContextMenuSwitch.active;
+        for (const row of startMenuContextMenuRows)
+            row.sensitive = sensitive;
+    };
+    onElevenChanged(updateStartMenuContextMenuControls);
+    startMenuContextMenuSwitch.connect(
+        'notify::active',
+        updateStartMenuContextMenuControls
+    );
+    updateStartMenuContextMenuControls();
+
+    const centerStartMenuRow = createSwitchRow(settings, {
+        key: 'start-menu-monitor-centered',
+        title: _('Center Start Menu on Monitor'),
+        subtitle: _(
+            'Place the menu at the true horizontal center instead of over the Start button'
+        ),
+    });
+    startMenuOptionsGroup.add(centerStartMenuRow);
+
+    const updateCenterStartMenuRow = () => {
+        let centered = effectiveStartButtonPosition() === 'center';
+        if (settings.get_boolean('dock-mode') &&
+            !settings.get_boolean('dock-panel-mode') &&
+            !startButtonInPanel(settings)) {
+            centered = true;
+        }
+        centerStartMenuRow.sensitive =
+            elevenEnabled() && centered;
+    };
+    for (const key of startButtonPositionKeys)
+        connectSettings(settings, `changed::${key}`, updateCenterStartMenuRow);
+    followAppAlignmentSwitch.connect(
+        'notify::active',
+        updateCenterStartMenuRow
+    );
+    onElevenChanged(updateCenterStartMenuRow);
+    updateCenterStartMenuRow();
+
+    const syncStartMenuAvailability = () => {
+        const available = startButtonPlaced(settings);
+        windowsStartMenuSwitch.sensitive = available &&
+            !settings.get_boolean('windows-xp-theme-enabled');
+        startMenuHubGroup.description = available
+            ? ''
+            : _('Set the Start button location to Panel to use the Start Menu in Default GNOME Panel mode.');
+    };
+    onElevenChanged(syncStartMenuAvailability);
+    connectSettings(settings, 'changed::windows-xp-theme-enabled', syncStartMenuAvailability);
+    syncStartMenuAvailability();
+
+    return {
+        followAppAlignmentSwitch,
+        syncTransparency: syncStartMenuTransparency,
+    };
+}

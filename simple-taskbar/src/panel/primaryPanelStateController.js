@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 sultech
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {DateMenuAlignmentController} from './dateMenuAlignmentController.js';
+import {reorderBoxChildren} from '../shared/panelItemOrder.js';
+
+export class PrimaryPanelStateController {
+    constructor({
+        settings,
+        panelHeight,
+        startButton,
+        taskbarBin,
+        folderMenuButton,
+        showDesktopButton,
+    }) {
+        this._settings = settings;
+        this._panelHeight = panelHeight;
+        this._startButton = startButton;
+        this._taskbarBin = taskbarBin;
+        this._folderMenuButton = folderMenuButton;
+        this._showDesktopButton = showDesktopButton;
+        this._panelBoxState = [];
+        this._oldPanelGeometry = null;
+        this._oldPanelStyle = null;
+        this._activitiesWasVisible = null;
+        this._dateMenuAlignment = null;
+    }
+
+    get oldPanelStyle() {
+        return this._oldPanelStyle;
+    }
+
+    enable() {
+        const panelBox = Main.layoutManager.panelBox;
+        const activities = Main.panel.statusArea.activities.container;
+        this._oldPanelGeometry = {
+            x: panelBox.x,
+            y: panelBox.y,
+            width: panelBox.width,
+            height: panelBox.height,
+        };
+        this._oldPanelStyle = Main.panel.get_style();
+        this._activitiesWasVisible = activities.visible;
+
+        for (const box of [
+            Main.panel._leftBox,
+            Main.panel._centerBox,
+            Main.panel._rightBox,
+        ]) {
+            this._panelBoxState.push({
+                box,
+                children: box.get_children(),
+                orientation: box.orientation,
+            });
+        }
+
+        Main.panel.add_style_class_name('simple-taskbar-panel');
+        this.syncActivitiesVisibility();
+        if (!this._settings.get_boolean('default-gnome-panel')) {
+            Main.panel._leftBox.insert_child_at_index(
+                this._startButton,
+                0
+            );
+        }
+        if (this._settings.get_boolean('folder-menu-enabled'))
+            Main.panel._rightBox.add_child(this._folderMenuButton);
+        if (this._settings.get_boolean('show-desktop-button-visible') &&
+            !this._settings.get_boolean('windows-xp-theme-enabled')) {
+            Main.panel._rightBox.add_child(this._showDesktopButton);
+        }
+    }
+
+    destroy(restoringUnlockPanel) {
+        if (this._dateMenuAlignment) {
+            this._dateMenuAlignment.destroy();
+            this._dateMenuAlignment = null;
+        }
+
+        for (const actor of [
+            this._startButton,
+            this._taskbarBin,
+            this._folderMenuButton,
+            this._showDesktopButton,
+        ]) {
+            const parent = actor.get_parent();
+            if (parent)
+                parent.remove_child(actor);
+        }
+        this._restorePanelItems();
+
+        if (!restoringUnlockPanel) {
+            Main.panel.statusArea.activities.container.visible =
+                this._activitiesWasVisible;
+        }
+
+        const panelBox = Main.layoutManager.panelBox;
+        const primaryMonitor = Main.layoutManager.primaryMonitor;
+        Main.panel.set_size(-1, -1);
+        panelBox.set_size(
+            primaryMonitor?.width ?? this._oldPanelGeometry.width,
+            -1
+        );
+        panelBox.set_position(
+            primaryMonitor?.x ?? this._oldPanelGeometry.x,
+            primaryMonitor?.y ?? this._oldPanelGeometry.y
+        );
+        Main.layoutManager._queueUpdateRegions();
+
+        if (restoringUnlockPanel)
+            Main.panel._updatePanel();
+
+        this._panelBoxState = null;
+        this._oldPanelGeometry = null;
+        this._oldPanelStyle = null;
+        this._activitiesWasVisible = null;
+        this._showDesktopButton = null;
+        this._folderMenuButton = null;
+        this._taskbarBin = null;
+        this._startButton = null;
+        this._settings = null;
+    }
+
+    removeDateMenuIndicatorPadding() {
+        this._dateMenuAlignment = new DateMenuAlignmentController(
+            this._settings,
+            Main.panel.statusArea.dateMenu,
+            this._panelHeight
+        );
+    }
+
+    setShowDesktopButton(button) {
+        this._showDesktopButton = button;
+    }
+
+    syncDateMenuVerticalAlignment(panelHeight) {
+        this._panelHeight = panelHeight;
+        if (this._dateMenuAlignment)
+            this._dateMenuAlignment.sync(panelHeight);
+    }
+
+    syncActivitiesVisibility() {
+        Main.panel.statusArea.activities.container.visible =
+            this._settings.get_boolean('activities-button-visible');
+    }
+
+    _detachedPanelActors() {
+        const {dateMenu, quickSettings} = Main.panel.statusArea;
+        return [dateMenu.container, quickSettings.container]
+            .filter(actor => !actor.get_parent());
+    }
+
+    _restorePanelItems() {
+        const boxes = this._panelBoxState.map(({box}) => box);
+        const originalBoxByActor = new Map();
+        for (const {box, children} of this._panelBoxState) {
+            for (const actor of children)
+                originalBoxByActor.set(actor, box);
+        }
+
+        const currentChildrenByBox = new Map(
+            boxes.map(box => [box, box.get_children()])
+        );
+        const currentPanelActors = new Set([
+            ...[...currentChildrenByBox.values()].flat(),
+            ...this._detachedPanelActors(),
+        ]);
+        const originalChildrenByBox = new Map(
+            this._panelBoxState.map(({box, children}) => [
+                box,
+                children.filter(actor => currentPanelActors.has(actor)),
+            ])
+        );
+
+        for (const actor of currentPanelActors) {
+            if (originalBoxByActor.has(actor)) {
+                const parent = actor.get_parent();
+                if (parent)
+                    parent.remove_child(actor);
+            }
+        }
+
+        for (const {box} of this._panelBoxState) {
+            const currentChildren = currentChildrenByBox.get(box);
+            const originalChildren = originalChildrenByBox.get(box);
+            const originalIndexByActor = new Map(
+                originalChildren.map((actor, index) => [actor, index])
+            );
+            const dynamicByGap = Array.from(
+                {length: originalChildren.length + 1},
+                () => []
+            );
+            let gap = 0;
+            for (const actor of currentChildren) {
+                const originalBox = originalBoxByActor.get(actor);
+                if (originalBox !== box) {
+                    if (!originalBox)
+                        dynamicByGap[gap].push(actor);
+                    continue;
+                }
+
+                const originalIndex = originalIndexByActor.get(actor);
+                if (originalIndex !== undefined)
+                    gap = originalIndex + 1;
+            }
+
+            const targetChildren = [];
+            for (let index = 0; index < originalChildren.length; index++) {
+                targetChildren.push(...dynamicByGap[index]);
+                targetChildren.push(originalChildren[index]);
+            }
+            targetChildren.push(...dynamicByGap[originalChildren.length]);
+            reorderBoxChildren(box, targetChildren);
+        }
+
+        for (const {box, orientation} of this._panelBoxState)
+            box.orientation = orientation;
+    }
+}

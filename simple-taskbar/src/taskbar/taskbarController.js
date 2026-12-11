@@ -1,0 +1,1998 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 sultech
+
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {translate as _} from '../../translation.js';
+
+import {panelApplicationsEnabled} from '../shared/panelApplicationVisibility.js';
+import {taskbarAppLabelsVisible} from '../shared/panelSizing.js';
+import {
+    APPLICATION_CLICK_ANIMATION,
+    WINDOW_MINIMIZE_EFFECT,
+} from '../shared/applicationAnimations.js';
+
+import {TaskbarDragController} from './taskbarDragController.js';
+import {TaskbarAppItemFactory} from './taskbarAppItemFactory.js';
+import {TaskbarAppearanceController} from './taskbarAppearanceController.js';
+import {TaskbarEntryModel} from './taskbarEntryModel.js';
+import {
+    combinedAppsForLength,
+    iconSizeForTaskbarLength,
+    sameCombinedApps,
+    taskbarEntriesLength,
+} from './taskbarLengthModel.js';
+import {TaskbarOverlayController} from './taskbarOverlayController.js';
+import {
+    TaskbarItemInteractionController,
+} from './taskbarItemInteractionController.js';
+import {
+    animatePinnedLaunch,
+    animateTaskbarItemOutAndDestroy,
+    placeTaskbarItemAtIndex,
+} from './taskbarItemLifecycle.js';
+import {
+    taskbarFocusWindow,
+    windowsForTaskbarItem,
+} from './taskbarItemWindows.js';
+import {
+    TaskbarShowDesktopController,
+} from './taskbarShowDesktopController.js';
+import {
+    TaskbarIconGeometryController,
+    iconScreenGeometry,
+} from './taskbarIconGeometryController.js';
+import {
+    TaskbarIconHoverAnimationController,
+} from './taskbarIconHoverAnimationController.js';
+import {
+    LocationsController,
+} from '../locations/locationsController.js';
+import {
+    animateTaskbarIconClick,
+} from './taskbarClickAnimation.js';
+import {
+    MAX_RUNNING_INDICATORS,
+    RUNNING_INDICATOR_RESERVE_SETTING_KEYS,
+} from '../shared/runningIndicatorSettings.js';
+import {
+    CLASSIC_HIGHLIGHT_SETTINGS,
+    HIGHLIGHT_LENGTH_SETTING_KEYS,
+    HIGHLIGHT_SIZE_SETTING_KEYS,
+    TASKBAR_HIGHLIGHT_SETTING_KEYS,
+} from '../shared/classicHighlightSettings.js';
+import {
+    TaskbarPinnedSeparator,
+    TASKBAR_SEPARATOR_EXTENT,
+} from './taskbarSeparator.js';
+import {panelIsVertical} from '../shared/panelPositionUtils.js';
+import {dispatchItemButtonPress} from '../inputUtils.js';
+import {setStylePseudoClass} from '../shared/styleUtils.js';
+import {TaskbarDragHoverActivator} from './taskbarDragHoverActivator.js';
+
+const STARTUP_SETTLE_DELAY = 750;
+const MINIMIZED_PREVIEW_RESTORE_EXIT_TIME = 360;
+const APP_LABEL_WIDTH = 160;
+
+export class TaskbarController {
+    constructor({
+        settings,
+        appSystem,
+        tracker,
+        favorites,
+        overlayModel,
+        iconSize,
+        panelHeight,
+        getInterestingWindows,
+        onAppClicked,
+        onWindowClicked,
+        openNewWindow,
+        onShowDesktopClicked,
+        onShowDesktopModeChanged,
+        getPreviewController,
+        onRedisplay = () => {},
+        getPositionActor,
+        getHoverAnimationMonitor,
+        getPanelInteractionController,
+        getHoverAnimationNeighbours,
+        getHoverAnimationEdgeActor = () => null,
+        getHoverAnimationStartButton,
+        onHoverAnimationReserveChanged,
+        onHoverAnimationExtentsChanged = () => {},
+        isHoverAnimationBlocked,
+        ignoreTaskbarLock = false,
+        locationScope = 'taskbar',
+        isSecondary,
+    }) {
+        this._settings = settings;
+        this._appSystem = appSystem;
+        this._tracker = tracker;
+        this._favorites = favorites;
+        this._iconSize = iconSize;
+        this._panelHeight = panelHeight;
+        this._getInterestingWindows = getInterestingWindows;
+        this._onAppClicked = onAppClicked;
+        this._onWindowClicked = onWindowClicked;
+        this._openNewWindow = openNewWindow;
+        this._onShowDesktopClicked = onShowDesktopClicked;
+        this._onShowDesktopModeChanged = onShowDesktopModeChanged;
+        this._onRedisplay = onRedisplay;
+        this._getPositionActor = getPositionActor;
+        this._getHoverAnimationMonitor = getHoverAnimationMonitor;
+        this._getPanelInteractionController = getPanelInteractionController;
+        this._getHoverAnimationNeighbours = getHoverAnimationNeighbours;
+        this._getHoverAnimationEdgeActor = getHoverAnimationEdgeActor;
+        this._getHoverAnimationStartButton = getHoverAnimationStartButton;
+        this._onHoverAnimationReserveChanged = onHoverAnimationReserveChanged;
+        this._onHoverAnimationExtentsChanged = onHoverAnimationExtentsChanged;
+        this._isHoverAnimationBlocked = isHoverAnimationBlocked;
+        this._getPreviews = getPreviewController;
+        this._ignoreTaskbarLock = ignoreTaskbarLock;
+        this._isSecondary = isSecondary;
+        this._alignmentActor = null;
+        this._appSignals = new Map();
+        this._appWindows = new Map();
+        this._appButtons = new Map();
+        this._auxiliaryItems = new Set();
+        this._rebuilding = false;
+        this._previousPinnedAppIds = new Set();
+        this._preserveItemWidths = false;
+        this._overflowIconButton = null;
+        this._overflowIconItems = new Set();
+        this._dragEnabled = null;
+        this._suppressMembershipAnimation = false;
+        this._activeWorkspace = null;
+        this._activeWorkspaceSignalIds = [];
+        this._shownInitially = false;
+        this._availableWidth = 0;
+        this._whenFullCombinedApps = new Set();
+        this._startMenuOpen = false;
+        this._appLabelWidth = APP_LABEL_WIDTH;
+        this._startupSettling = Main.layoutManager._startingUp;
+        this._startupSettleId = 0;
+        this._locationController = new LocationsController({
+            settings: this._settings,
+            scope: locationScope,
+            tracker: this._tracker,
+            getInterestingWindows: app => this._getInterestingWindows(app),
+            onChanged: () => this._queueRedisplay(),
+            onRemoving: (app, onRemoved) => this._removeMinimizedLocation(app, onRemoved),
+        });
+
+        this.actor = new St.BoxLayout({
+            style_class: 'simple-taskbar-apps',
+            orientation: panelIsVertical(this._settings)
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.FILL,
+            y_expand: true,
+            visible: panelApplicationsEnabled(this._settings),
+        });
+        this.actor._delegate = this;
+        this._iconGeometryController = new TaskbarIconGeometryController({
+            settings: this._settings,
+            taskbarActor: this.actor,
+            appButtons: this._appButtons,
+            windowsForItem: item => this._windowsForItem(item),
+            getIconTarget: item => this._overflowIconItems.has(item)
+                ? this._overflowIconButton
+                : item._taskbarIcon,
+            getMinimizeTarget: window => this._getMinimizePreviewTarget(window),
+        });
+        this._locationActor = new St.BoxLayout({
+            style_class: 'simple-taskbar-locations',
+            orientation: panelIsVertical(this._settings)
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.FILL,
+            y_expand: true,
+            visible: !this._settings.get_boolean('default-gnome-panel'),
+        });
+        this._redisplayWorkId = Main.initializeDeferredWork(
+            this.actor,
+            () => this.redisplay()
+        );
+        this._entryModel = new TaskbarEntryModel({
+            settings: this._settings,
+            tracker: this._tracker,
+            favorites: this._favorites,
+            getInterestingWindows: app => this._getInterestingWindows(app),
+            getLocationEntries: () => this._locationController.getEntries(),
+            isSecondary: this._isSecondary,
+        });
+        this._appearanceController = new TaskbarAppearanceController({
+            settings: this._settings,
+            taskbarActor: this.actor,
+            getAppItems: () => this._appButtons.values(),
+            getAppLabelWidth: () => this._appLabelWidth,
+            getIconSize: () => this._iconSize,
+            getPanelHeight: () => this._panelHeight,
+            showAppLabels: () => this._showAppLabels(),
+        });
+        this._pinnedSeparatorController = new TaskbarPinnedSeparator({
+            settings: this._settings,
+            taskbarActor: this.actor,
+            getIconSize: () => this._iconSize,
+            getParityOffset: () => this._appearanceController.crossAxisParityOffset(),
+            getShowDesktopItem: () => this._showDesktopItem,
+        });
+        this._overlayController = new TaskbarOverlayController({
+            settings: this._settings,
+            overlayModel,
+            appButtons: this._appButtons,
+            getOrderedApplicationItems: () => this.getOrderedApplicationItems(),
+            getIconSize: () => this._iconSize,
+            appearanceController: this._appearanceController,
+        });
+        this._dragHoverActivator = new TaskbarDragHoverActivator({
+            taskbarActor: this.actor,
+            getInterestingWindows: app => this._getInterestingWindows(app),
+        });
+        this._dragController = new TaskbarDragController({
+            settings: this._settings,
+            favorites: this._favorites,
+            taskbarActor: this.actor,
+            dropTarget: this,
+            dragIsEnabled: item => this._dragIsEnabled(item),
+            getIconSize: () => this._iconSize,
+            getPanelHeight: () => this._panelHeight,
+            hidePreviews: () => {
+                this._getPreviews().hideTooltip(false);
+                this._getPreviews().hide();
+            },
+            isPersistentPinned: app => this._isPersistentPinned(app),
+            queueRedisplay: () => this._queueRedisplay(),
+            setSessionOrder: order => this._entryModel.setSessionOrder(order),
+            ignoreTaskbarLock: this._ignoreTaskbarLock,
+            usePinnedAppLaunchers: () => this._usePinnedAppLaunchers(),
+            hidePinned: () => this._entryModel.hidePinned(),
+        });
+        this._showDesktopController = new TaskbarShowDesktopController({
+            settings: this._settings,
+            taskbarActor: this.actor,
+            cancelDrag: () => this._dragController.cancel(),
+            dragIsEnabled: item => this._dragIsEnabled(item),
+            finishDrag: item => this._dragController.finish(item),
+            getPanelHeight: () => this._panelHeight,
+            getPreserveItemWidths: () => this._preserveItemWidths,
+            notifyModeChanged: () => this._onShowDesktopModeChanged(),
+            queueRedisplay: () => this._queueRedisplay(),
+            replaceButton: null,
+            startDrag: item => this._dragController.begin(item),
+        });
+        this._dragController.setShowDesktopController(
+            this._showDesktopController
+        );
+        this._itemInteractionController =
+            new TaskbarItemInteractionController({
+                settings: this._settings,
+                favorites: this._favorites,
+                animateClick: item => this._animateClick(item),
+                animatePinnedLaunch: item => this._animatePinnedLaunch(item),
+                closeApp: (app, timestamp) => this.closeApp(app, timestamp),
+                getInterestingWindows: app => this._getInterestingWindows(app),
+                getPreviewController: () => this._getPreviews(),
+                isDragging: () => this.isDragging,
+                onAppClicked: (item, app, action) =>
+                    this._onAppClicked(item, app, action),
+                onWindowClicked: window => this._onWindowClicked(window),
+                onMenuOpenStateChanged: isOpen => {
+                    if (isOpen)
+                        this._iconHoverAnimationController.dropAnimations();
+                },
+                openNewWindow: app => this._openNewWindow(app),
+                windowsForItem: item => this._windowsForItem(item),
+            });
+        this._appItemFactory = new TaskbarAppItemFactory({
+            activateItem: item => this.activateItem(item),
+            getButtonContentHeight: () => this._buttonContentHeight(),
+            getButtonWidth: (window, isCombined) => this._buttonWidth(
+                window,
+                this._showAppLabels(),
+                this._appLabelWidth,
+                isCombined
+            ),
+            getGlassHeight: () => this._glassHeight(),
+            getGlassInset: () => this._glassInset(),
+            getGlassY: () => this._glassY(),
+            getIconSize: () => this._iconSize,
+            getLabelWidth: (window, isCombined) =>
+                this._labelWidthForButton(window, isCombined),
+            getPanelHeight: () => this._panelHeight,
+            getPreserveItemWidths: () => this._preserveItemWidths,
+            getSlotWidth: (window, isLauncher, isCombined) =>
+                this._itemSlotWidth(
+                    window,
+                    isLauncher,
+                    false,
+                    isCombined
+                ),
+            handleHover: (item, hovering) =>
+                this.handleItemHover(item, hovering),
+            handleMiddleClick: (item, shifted) =>
+                this.handleItemMiddleClick(item, shifted),
+            handleModifierClick: (item, actionKey) =>
+                this.handleItemModifierClick(item, actionKey),
+            makeDraggable: (item, button, icon, app) =>
+                this._dragController.makeDraggable(item, button, icon, app),
+            popupMenu: (item, button) => this.popupItemMenu(item, button),
+            queueIconGeometryUpdate: () => this.queueIconGeometryUpdate(),
+            showAppLabels: () => this._showAppLabels(),
+            syncClassicHighlight: item => this._syncClassicHighlight(item),
+            syncItemLabel: item => this._syncItemLabel(item),
+            syncLauncherIconPosition: item =>
+                this._syncLauncherIconPosition(item),
+            updateItemGeometry: item => {
+                this._updateGlassGeometry(item);
+                if (this._showAppLabels())
+                    this._queueRedisplay();
+            },
+        });
+        this._iconHoverAnimationController =
+            new TaskbarIconHoverAnimationController({
+                settings: this._settings,
+                taskbarActor: this.actor,
+                getLocationActor: () => this._locationActor,
+                getStartButton: () => this._getHoverAnimationStartButton(),
+                dragController: this._dragController,
+                getIconSize: () => this._iconSize,
+                getPanelThickness: () => this._panelHeight,
+                getVertical: () => panelIsVertical(this._settings),
+                isDragging: () => this.isDragging,
+                isBlocked: () => this._isHoverAnimationBlocked(),
+                getMonitor: () => this._getHoverAnimationMonitor(),
+                getPositionActor: () => this._getPositionActor(),
+                getNeighbourActors: () =>
+                    this._getHoverAnimationNeighbours(),
+                getEdgeActor: () => this._getHoverAnimationEdgeActor(),
+                raiseOverlays: () => this._getPreviews().raiseOverlays(),
+                getOpenPreview: () => this._getPreviews().getOpenPreview(),
+                onMagnifyFrame: () => this._getPreviews().syncTooltipPosition(),
+                onReserveChanged: () => {
+                    this._getPreviews().syncTooltipPosition();
+                    this._getPreviews().syncPreviewPosition();
+                    this._onHoverAnimationReserveChanged();
+                },
+                onExtentsChanged: (before, after) =>
+                    this._onHoverAnimationExtentsChanged(before, after),
+                onCloneButtonPress: (item, event) =>
+                    dispatchItemButtonPress(event, {
+                        modifierClick: actionKey => this.handleItemModifierClick(item, actionKey),
+                        middleClick: shifted => this.handleItemMiddleClick(item, shifted),
+                        secondaryClick: () => this.popupItemMenu(item),
+                    }),
+                onCloneActivate: item => this.activateItem(item),
+                onCloneScroll: (item, event) => {
+                    const interaction = this._getPanelInteractionController();
+                    if (!interaction)
+                        return Clutter.EVENT_PROPAGATE;
+
+                    return interaction.handleTargetedEvent(item, event);
+                },
+            });
+    }
+
+    get _showDesktopItem() {
+        return this._showDesktopController.item;
+    }
+
+    setAlignmentActor(actor) {
+        this._alignmentActor = actor;
+        this._dragController.setAlignmentActor(actor);
+    }
+
+    setShowDesktopButton(button, replaceButton) {
+        this._showDesktopController.setButton(button, replaceButton);
+    }
+
+    activateShowDesktop() {
+        this._onShowDesktopClicked();
+    }
+
+    getItems() {
+        return [...this._appButtons.values(), ...this._auxiliaryItems];
+    }
+
+    getOrderedItems() {
+        return [
+            ...this.getOrderedApplicationItems(),
+            ...this._locationActor.get_children(),
+        ];
+    }
+
+    getOrderedApplicationItems() {
+        const items = new Set(this._appButtons.values());
+        if (this._showDesktopItem)
+            items.add(this._showDesktopItem);
+        return this.actor.get_children().filter(item => items.has(item));
+    }
+
+    getLocationActor() {
+        return this._locationActor;
+    }
+
+    getLocationItems() {
+        return this._locationActor.get_children();
+    }
+
+    setOverflowIconTarget(button, items) {
+        this._overflowIconButton = button;
+        this._overflowIconItems = new Set(items);
+        this.queueIconGeometryUpdate();
+    }
+
+    setPreserveItemWidths(preserve) {
+        if (preserve === this._preserveItemWidths)
+            return;
+
+        this._preserveItemWidths = preserve;
+        for (const item of this._appButtons.values())
+            item.setPreserveNaturalWidth(preserve);
+        this._showDesktopController.setPreserveItemWidths(preserve);
+    }
+
+    registerAuxiliaryItem(item) {
+        this._auxiliaryItems.add(item);
+    }
+
+    removeAuxiliaryItem(item) {
+        this._auxiliaryItems.delete(item);
+        this._getPreviews().removeItem(item);
+        this._destroyAppMenu(item._taskbarButton);
+    }
+
+    addDragEndListener(listener) {
+        this._dragController.addListener(listener);
+    }
+
+    removeDragEndListener(listener) {
+        this._dragController.removeListener(listener);
+    }
+
+    isTaskbarItemDraggable(item) {
+        return this._dragIsEnabled(item);
+    }
+
+    isTaskbarItemPinned(item) {
+        return this._dragController.isPinnedItem(item);
+    }
+
+    getTaskbarDragGroup(item) {
+        return this._dragController.getGroup(item);
+    }
+
+    beginExternalTaskbarDrag(item) {
+        this._dragController.begin(item);
+    }
+
+    finishExternalTaskbarDrag(item, _draggable) {
+        this._dragController.finish(item);
+    }
+
+    hasOpenMenu() {
+        return this.getItems().some(item =>
+            item._taskbarButton._taskbarMenu?.isOpen
+        );
+    }
+
+    get isDragging() {
+        return this._dragController.isDragging;
+    }
+
+    hasTarget(target) {
+        if (this.getItemAtTarget(target))
+            return true;
+        if (this._showDesktopItem &&
+            (this._showDesktopItem === target ||
+                this._showDesktopItem.contains(target))) {
+            return true;
+        }
+        return false;
+    }
+
+    getItemAtTarget(target) {
+        for (const item of [
+            ...this._appButtons.values(),
+            ...this._auxiliaryItems,
+        ]) {
+            if (item._taskbarApp &&
+                (item === target || item.contains(target))) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    enable() {
+        this._iconHoverAnimationController.enable();
+        this._dragController.enable();
+        this._dragHoverActivator.enable();
+        this._connectApplicationSignals();
+        this._connectMembershipSettings();
+        this._connectAppearanceSettings();
+        this._connectActiveWorkspaceSignals();
+        this._showDesktopController.enable();
+        this._syncApplicationVisibility();
+    }
+
+    destroy() {
+        if (this._startupSettleId)
+            GLib.Source.remove(this._startupSettleId);
+        this._startupSettleId = 0;
+
+        Main.layoutManager.disconnectObject(this);
+        this._appSystem.disconnectObject(this);
+        this._favorites.disconnectObject(this);
+        global.display.disconnectObject(this);
+        global.window_manager.disconnectObject(this);
+        this._settings.disconnectObject(this);
+        this.actor.disconnectObject(this);
+        this._disconnectActiveWorkspaceSignals();
+
+        for (const [app, id] of this._appSignals)
+            app.disconnect(id);
+        this._appSignals.clear();
+        this._appWindows.clear();
+
+        this._overlayController.destroy();
+        this._overlayController = null;
+        this._iconGeometryController.destroy();
+        this._iconGeometryController = null;
+
+        this._showDesktopController.destroy();
+        this._showDesktopController = null;
+        this._pinnedSeparatorController.clear();
+
+        for (const item of [...this._auxiliaryItems])
+            this.removeAuxiliaryItem(item);
+        this._auxiliaryItems.clear();
+
+        for (const item of this._appButtons.values()) {
+            this._getPreviews().removeItem(item);
+            this._destroyAppMenu(item._taskbarButton);
+            item.destroy();
+        }
+        this._appButtons.clear();
+        for (const item of this._locationActor.get_children())
+            item.destroy();
+        this._locationController.destroy();
+        this._locationController = null;
+        this._iconHoverAnimationController.destroy();
+        this._iconHoverAnimationController = null;
+        this._dragController.destroy();
+        this._dragController = null;
+        this._dragHoverActivator.destroy();
+        this._dragHoverActivator = null;
+        this._appItemFactory.destroy();
+        this._appItemFactory = null;
+        this._itemInteractionController.destroy();
+        this._itemInteractionController = null;
+        this._pinnedSeparatorController.destroy();
+        this._pinnedSeparatorController = null;
+        this._appearanceController.destroy();
+        this._appearanceController = null;
+        this._entryModel.destroy();
+        this._entryModel = null;
+        this._locationActor.destroy();
+        this._locationActor = null;
+        this.actor.destroy();
+        this.actor = null;
+        this._redisplayWorkId = 0;
+
+        this._getPreviews = null;
+        this._alignmentActor = null;
+        this._ignoreTaskbarLock = false;
+        this._settings = null;
+        this._appSystem = null;
+        this._tracker = null;
+        this._favorites = null;
+        this._getInterestingWindows = null;
+        this._onAppClicked = null;
+        this._onWindowClicked = null;
+        this._openNewWindow = null;
+        this._onShowDesktopClicked = null;
+        this._onShowDesktopModeChanged = null;
+        this._onRedisplay = null;
+        this._getPositionActor = null;
+        this._getHoverAnimationMonitor = null;
+        this._getPanelInteractionController = null;
+        this._getHoverAnimationNeighbours = null;
+        this._getHoverAnimationEdgeActor = null;
+        this._getHoverAnimationStartButton = null;
+        this._onHoverAnimationReserveChanged = null;
+        this._onHoverAnimationExtentsChanged = null;
+        this._isHoverAnimationBlocked = null;
+        this._auxiliaryItems = null;
+        this._previousPinnedAppIds = null;
+        this._preserveItemWidths = false;
+        this._overflowIconButton = null;
+        this._overflowIconItems = null;
+        this._activeWorkspace = null;
+        this._activeWorkspaceSignalIds = null;
+        this._shownInitially = false;
+        this._availableWidth = 0;
+        this._whenFullCombinedApps = null;
+        this._startMenuOpen = false;
+        this._appLabelWidth = APP_LABEL_WIDTH;
+        this._startupSettling = false;
+    }
+
+    _connectApplicationSignals() {
+        if (this._startupSettling) {
+            Main.layoutManager.connectObject('startup-complete', () => {
+                this._scheduleStartupSettle();
+            }, this);
+        }
+        this._appSystem.connectObject('app-state-changed', (_system, app) => {
+            if (this._combineMode() === 'always' &&
+                !this._usePinnedAppLaunchers() &&
+                this._isPersistentPinned(app) &&
+                this._hasItemsForApp(app.get_id())) {
+                this.syncButtonStates();
+                return;
+            }
+            this._queueRedisplay();
+        }, this);
+        this._favorites.connectObject('changed', () => {
+            this._queueRedisplay();
+        }, this);
+        this._overlayController.enable();
+        global.display.connectObject('notify::focus-window', () => {
+            this.syncButtonStates();
+        }, this);
+        global.window_manager.connectObject('switch-workspace', () => {
+            this._connectActiveWorkspaceSignals();
+            this._refreshWorkspaceIsolation(
+                false,
+                this._settings.get_boolean('isolate-workspaces')
+            );
+        }, this);
+        for (const signal of ['window-entered-monitor', 'window-left-monitor']) {
+            global.display.connectObject(signal, () => {
+                this._refreshWorkspaceIsolation();
+            }, this);
+        }
+    }
+
+    _connectMembershipSettings() {
+        if (!this._settings.isDefaultPanelWindows) {
+            for (const pinnedKey of [
+                'hide-pinned-taskbar-apps',
+                'hide-pinned-secondary-monitors',
+                'hide-unpinned-taskbar-apps',
+            ]) {
+                this._settings.connectObject(
+                    `changed::${pinnedKey}`,
+                    () => {
+                        this._entryModel.resetSessionOrder();
+                        this._queueRedisplay();
+                        this._syncDragEnabled(true);
+                    },
+                    this
+                );
+            }
+            const rebuildPinnedEntries = () => {
+                this._resetForGroupingChange();
+                this._queueRedisplay();
+            };
+            this._settings.connectObject(
+                'changed::use-pinned-apps-as-launchers', rebuildPinnedEntries,
+                'changed::keep-pinned-app-windows-together', rebuildPinnedEntries,
+                this
+            );
+            this._settings.connectObject(
+                'changed::show-pinned-app-separator',
+                () => this._queueRedisplay(),
+                this
+            );
+            this._settings.connectObject(
+                'changed::show-location-separator',
+                () => this._queueRedisplay(),
+                this
+            );
+        }
+        this._settings.connectObject(
+            'changed::default-gnome-panel',
+            () => this._syncApplicationVisibility(),
+            'changed::default-panel-show-running-windows',
+            () => this._syncApplicationVisibility(),
+            this
+        );
+        this._settings.connectObject('changed::isolate-workspaces', () => {
+            this._refreshWorkspaceIsolation(true, true);
+        }, this);
+        this._settings.connectObject('changed::isolate-monitors', () => {
+            this._refreshWorkspaceIsolation(true, true);
+        }, this);
+        this._settings.connectObject('changed::multi-monitor-panels', () => {
+            this._refreshWorkspaceIsolation(true);
+        }, this);
+        this._settings.connectObject(
+            'changed::combine-app-buttons-mode',
+            () => {
+                this._getPreviews().hideTooltip(false);
+                this._getPreviews().hide();
+                this._syncCombineWhenFull();
+                this._shownInitially = false;
+                this._queueRedisplay();
+                this._syncDragEnabled();
+            },
+            this
+        );
+        if (!this._settings.isDefaultPanelWindows) {
+            this._settings.connectObject('changed::hide-app-labels', () => {
+                const {combinationChanged} = this._syncCombineWhenFull();
+                if (combinationChanged) {
+                    this._resetForGroupingChange();
+                    this._queueRedisplay();
+                }
+                for (const item of this._appButtons.values()) {
+                    this._syncItemLabel(item);
+                    this._updateGlassGeometry(item);
+                }
+                this.queueIconGeometryUpdate();
+            }, this);
+        }
+        for (const key of [
+            'group-apps-label-font-size',
+            'group-apps-label-font-weight',
+            'group-apps-label-max-width',
+            'group-apps-use-fixed-width',
+        ]) {
+            this._settings.connectObject(
+                `changed::${key}`,
+                () => this._syncLabelSettings(),
+                this
+            );
+        }
+        this._settings.connectObject(
+            'changed::nautilus-places-enabled',
+            () => this._syncFileManagerPlaces(),
+            this
+        );
+    }
+
+    _connectAppearanceSettings() {
+        for (const key of [
+            'windows-10-theme-enabled',
+            'running-indicator-style',
+            'running-indicator-position',
+            'running-indicator-size',
+            'running-indicator-full-length',
+            ...RUNNING_INDICATOR_RESERVE_SETTING_KEYS,
+            ...HIGHLIGHT_SIZE_SETTING_KEYS,
+            ...HIGHLIGHT_LENGTH_SETTING_KEYS,
+        ]) {
+            this._settings.connectObject(
+                `changed::${key}`,
+                () => this.applyAppearance(),
+                this
+            );
+        }
+        this._settings.connectObject(
+            'changed::animate-appicon-hover-animation-type',
+            () => {
+                for (const item of this._appButtons.values()) {
+                    this._overlayController.syncProgressBarGeometry(item);
+                    this._updateGlassGeometry(item);
+                }
+            },
+            this
+        );
+        for (const key of TASKBAR_HIGHLIGHT_SETTING_KEYS) {
+            this._settings.connectObject(`changed::${key}`, () => {
+                for (const item of this._appButtons.values())
+                    this._syncClassicHighlight(item);
+            }, this);
+        }
+        for (const key of [
+            'taskbar-highlight-style',
+            CLASSIC_HIGHLIGHT_SETTINGS.borderRadius,
+        ]) {
+            this._settings.connectObject(`changed::${key}`, () => {
+                for (const item of this._appButtons.values())
+                    this._updateIndicatorGeometry(item);
+            }, this);
+        }
+        for (const key of [
+            'taskbar-highlight-style',
+            CLASSIC_HIGHLIGHT_SETTINGS.focusEnabled,
+        ]) {
+            this._settings.connectObject(
+                `changed::${key}`,
+                () => this.syncButtonStates(false, true),
+                this
+            );
+        }
+        this._settings.connectObject(
+            'changed::windows-xp-theme-enabled',
+            () => this.applyAppearance(),
+            this
+        );
+        for (const key of [
+            'custom-indicator-colors-enabled',
+            'match-icon-color',
+            'focused-indicator-color',
+            'unfocused-indicator-color',
+        ]) {
+            this._settings.connectObject(`changed::${key}`, () => {
+                for (const item of this._appButtons.values()) {
+                    this._syncIndicatorColor(item);
+                    this._overlayController.syncProgressBarGeometry(item);
+                }
+            }, this);
+        }
+        if (!this._ignoreTaskbarLock) {
+            this._settings.connectObject('changed::taskbar-locked', () => {
+                this._syncDragEnabled();
+            }, this);
+        }
+        this.actor.connectObject('notify::allocation', () => {
+            this.queueIconGeometryUpdate();
+        }, this);
+    }
+
+    setAvailableWidth(width) {
+        this._availableWidth = Math.max(0, Math.floor(width));
+        if (this._syncCombineWhenFull().combinationChanged) {
+            this._resetForGroupingChange();
+            this._queueRedisplay();
+        }
+    }
+
+    setIconSize(iconSize) {
+        if (St.Settings.get().enable_animations && !this.isDragging) {
+            for (const item of this.getOrderedItems())
+                item.preparePositionAnimation();
+        }
+        this._iconSize = iconSize;
+        for (const item of this._appButtons.values()) {
+            this._iconHoverAnimationController.syncIconResolution(item);
+            this._overlayController.syncNotificationBadgeGeometry(item);
+            this._overlayController.syncProgressBarGeometry(item);
+            this._updateGlassGeometry(item);
+        }
+        this._overlayController.sync();
+        this._pinnedSeparatorController.syncGeometry();
+        this.queueIconGeometryUpdate();
+    }
+
+    getIconSize() {
+        return this._iconSize;
+    }
+
+    getPanelHeight() {
+        return this._panelHeight;
+    }
+
+    crossAxisParityOffset() {
+        return this._appearanceController.crossAxisParityOffset();
+    }
+
+    disableHoverAnimations() {
+        this._iconHoverAnimationController.disable();
+    }
+
+    dropHoverAnimations() {
+        this._iconHoverAnimationController.dropAnimations();
+    }
+
+    getHoverAnimationOutwardReserve() {
+        return this._iconHoverAnimationController.getOutwardReserve();
+    }
+
+    getHoverAnimationTooltipRect(item, includeHighlight) {
+        return this._iconHoverAnimationController.getTooltipRect(item, includeHighlight);
+    }
+
+    isPointerInMagnifyBounds() {
+        return this._iconHoverAnimationController.isPointerInMagnifyBounds();
+    }
+
+    getHoverAnimationReserve() {
+        return this._iconHoverAnimationController.getReserve();
+    }
+
+    finishItemShowAnimations() {
+        for (const item of this.getOrderedItems()) {
+            if (item.animatingOut ||
+                item.scale_x === 1 && item.scale_y === 1) {
+                continue;
+            }
+
+            item.remove_transition('scale-x');
+            item.remove_transition('scale-y');
+            item.remove_transition('opacity');
+            item.scale_x = 1;
+            item.scale_y = 1;
+            item.opacity = 255;
+        }
+    }
+
+    isRebuilding() {
+        return this._rebuilding;
+    }
+
+    getItemLength(item, iconSize = this._iconSize) {
+        if (item._taskbarIsShowDesktop) {
+            return panelIsVertical(this._settings)
+                ? item.get_preferred_height(this._panelHeight)[1]
+                : item.get_preferred_width(this._panelHeight)[1];
+        }
+
+        return this._appearanceController.itemSlotWidthFor(item, iconSize);
+    }
+
+    getLengthForIconSize(iconSize, items = this.getOrderedItems()) {
+        const length = items.reduce(
+            (total, item) => total + this.getItemLength(item, iconSize),
+            0
+        );
+        return length + this.getPinnedSeparatorLength() +
+            this.getLocationSeparatorLength();
+    }
+
+    getPinnedSeparatorLength() {
+        return this._pinnedSeparatorController.length;
+    }
+
+    getLocationSeparatorLength() {
+        if (!this._settings.get_boolean('show-location-separator'))
+            return 0;
+
+        return this.getOrderedApplicationItems().length > 0 &&
+            this.getLocationItems().length > 0
+            ? TASKBAR_SEPARATOR_EXTENT
+            : 0;
+    }
+
+    getPinnedSeparatorTarget(items) {
+        return this._pinnedSeparatorController.target(items);
+    }
+
+    getIconSizeForLength(
+        availableLength,
+        maximumIconSize,
+        minimumIconSize,
+        scalingIconSize = null
+    ) {
+        const items = this.getOrderedItems();
+        return iconSizeForTaskbarLength({
+            availableLength,
+            maximumIconSize,
+            minimumIconSize,
+            scalingIconSize,
+            scalableItemCount: items.reduce((count, item) =>
+                count + (item._taskbarIsShowDesktop ? 0 : 1), 0
+            ),
+            maximumLength: this.getLengthForIconSize(maximumIconSize, items),
+            measureIconSlot: iconSize => this._appearanceController.itemSlotWidth(
+                null, false, false, false, false, iconSize
+            ),
+        });
+    }
+
+    setStartMenuOpen(open) {
+        if (this._startMenuOpen === open)
+            return;
+
+        this._startMenuOpen = open;
+        this.syncButtonStates();
+    }
+
+    setPanelHeight(panelHeight) {
+        this._panelHeight = panelHeight;
+        for (const item of this._appButtons.values()) {
+            item._taskbarButtonContent.set_height(
+                this._buttonContentHeight()
+            );
+            this._updateGlassGeometry(item);
+        }
+        this._pinnedSeparatorController.syncGeometry();
+        this._syncTaskbarEdgeSpacing();
+        this.queueIconGeometryUpdate();
+    }
+
+    applyAppearance() {
+        const vertical = panelIsVertical(this._settings);
+        this.actor.orientation = vertical
+            ? Clutter.Orientation.VERTICAL
+            : Clutter.Orientation.HORIZONTAL;
+        this.actor.set_style('spacing: 0;');
+        this.actor.x_align = vertical
+            ? Clutter.ActorAlign.FILL
+            : Clutter.ActorAlign.START;
+        this.actor.x_expand = vertical;
+        this.actor.y_align = vertical
+            ? Clutter.ActorAlign.START
+            : Clutter.ActorAlign.FILL;
+        this.actor.y_expand = !vertical;
+        this._locationActor.orientation = this.actor.orientation;
+        this._locationActor.x_align = this.actor.x_align;
+        this._locationActor.x_expand = this.actor.x_expand;
+        this._locationActor.y_align = this.actor.y_align;
+        this._locationActor.y_expand = this.actor.y_expand;
+        this._locationActor.set_style('spacing: 0;');
+        this._pinnedSeparatorController.syncGeometry();
+        for (const item of this._appButtons.values()) {
+            this._syncIndicatorVisibility(item);
+            this._syncItemLabel(item);
+            this._overlayController.syncNotificationBadgeGeometry(item);
+            this._overlayController.syncProgressBarGeometry(item);
+            this._updateGlassGeometry(item);
+        }
+        this._syncTaskbarEdgeSpacing();
+        this.actor.queue_relayout();
+        this._locationActor.queue_relayout();
+    }
+
+    _syncTaskbarEdgeSpacing() {
+        const activeChildren = this.actor.get_children().filter(child =>
+            child !== this._pinnedSeparatorController.actor && !child.animatingOut
+        );
+        const showDesktopIndex = activeChildren.indexOf(
+            this._showDesktopItem
+        );
+        const showDesktopNextItem = showDesktopIndex >= 0
+            ? activeChildren[showDesktopIndex + 1]
+            : null;
+        const showDesktopRunningGap = showDesktopIndex >= 0 &&
+            showDesktopNextItem !== undefined &&
+            !showDesktopNextItem._taskbarIsLauncher;
+        const showDesktopPreviousItem = showDesktopRunningGap
+            ? activeChildren[showDesktopIndex - 1]
+            : null;
+        let trailingItem = null;
+        if (this._locationActor.get_n_children() === 0) {
+            for (const child of this.actor.get_children()) {
+                if (child !== this._pinnedSeparatorController.actor && !child.animatingOut)
+                    trailingItem = child;
+            }
+        }
+
+        for (const item of this._appButtons.values()) {
+            const pinnedToRunningGap = item._taskbarPinnedToRunningGap &&
+                item !== showDesktopPreviousItem;
+            const trailingSpacing = item === trailingItem &&
+                item._taskbarIsLauncher;
+            if (item._taskbarPinnedToRunningGap === pinnedToRunningGap &&
+                item._taskbarTrailingSpacing === trailingSpacing) {
+                continue;
+            }
+
+            item._taskbarPinnedToRunningGap = pinnedToRunningGap;
+            item._taskbarTrailingSpacing = trailingSpacing;
+            this._updateGlassGeometry(item);
+        }
+
+        this._showDesktopController.updateGeometry(
+            this._showDesktopItem === trailingItem,
+            showDesktopRunningGap
+        );
+    }
+
+    activateItem(item, interactionItem = item) {
+        return this._itemInteractionController.activate(
+            item,
+            interactionItem
+        );
+    }
+
+    handleItemModifierClick(item, actionKey) {
+        return this._itemInteractionController.modifierClick(item, actionKey);
+    }
+
+    handleItemMiddleClick(item, shifted = false) {
+        return this._itemInteractionController.middleClick(item, shifted);
+    }
+
+    popupItemMenu(item, button = item._taskbarButton) {
+        this._itemInteractionController.popupMenu(item, button);
+    }
+
+    handleItemHover(item, hovering, styleItem = item, retainForPreview = true) {
+        this._itemInteractionController.hover(
+            item,
+            hovering,
+            styleItem,
+            retainForPreview
+        );
+    }
+
+    redisplay() {
+        if (this.isDragging) {
+            this._rebuilding = false;
+            return;
+        }
+
+        if (!panelApplicationsEnabled(this._settings)) {
+            this._clearAppButtons();
+            this._rebuilding = false;
+            return;
+        }
+
+        this._rebuilding = true;
+        const {combinationChanged, labelWidthChanged} =
+            this._syncCombineWhenFull();
+        let rebuildQueued = false;
+        if (combinationChanged)
+            rebuildQueued = this._resetForGroupingChange();
+        const entries = this._orderedEntries(this._startupSettling);
+        const applicationEntries = entries.filter(entry =>
+            !entry.app._simpleTaskbarLocation
+        );
+        const locationEntries = entries.filter(entry =>
+            entry.app._simpleTaskbarLocation
+        );
+        const animateIndicators = this._shownInitially &&
+            !this._startupSettling && !labelWidthChanged;
+        const animateMembershipChanges = animateIndicators &&
+            !this._suppressMembershipAnimation;
+        this._suppressMembershipAnimation = false;
+        const externalDropAppId =
+            this._dragController.consumeExternalDropAppId();
+        const pinnedAppIds = new Set(
+            this._pinnedApps().map(app => app.get_id())
+        );
+        const newlyPinnedAppIds = new Set([...pinnedAppIds].filter(appId =>
+            !this._previousPinnedAppIds.has(appId)
+        ));
+        const newlyUnpinnedAppIds = new Set(
+            [...this._previousPinnedAppIds].filter(appId =>
+                !pinnedAppIds.has(appId)
+            )
+        );
+        const wantedKeys = new Set(entries.map(entry => entry.key));
+        const wantedAppIds = new Set(
+            entries.map(entry => entry.app.get_id())
+        );
+        this._handOverPinnedItems(entries, wantedKeys);
+
+        this._removeUnwantedItems(wantedKeys, animateMembershipChanges, newlyUnpinnedAppIds);
+
+        this._syncEntryItems(entries, applicationEntries, locationEntries, {
+            animateMembershipChanges,
+            newlyPinnedAppIds,
+            externalDropAppId,
+        });
+
+        for (const app of [...this._appSignals.keys()]) {
+            if (!wantedAppIds.has(app.get_id()))
+                this._untrackApp(app);
+        }
+
+        this._previousPinnedAppIds = pinnedAppIds;
+        this._showDesktopController.place();
+        this._pinnedSeparatorController.sync(
+            applicationEntries,
+            animateMembershipChanges
+        );
+        this._syncTaskbarEdgeSpacing();
+        this._shownInitially = true;
+        this.syncButtonStates(animateIndicators);
+        this._overlayController.sync();
+        this.actor.queue_relayout();
+        this.queueIconGeometryUpdate();
+        this._rebuilding = rebuildQueued;
+        this._onRedisplay();
+    }
+
+    _removeUnwantedItems(wantedKeys, animateMembershipChanges, newlyUnpinnedAppIds) {
+        for (const [key, item] of this._appButtons) {
+            if (!wantedKeys.has(key)) {
+                this._getPreviews().removeItem(item);
+                this._dragController.releaseDraggable(item);
+                this._destroyAppMenu(item._taskbarButton);
+                this._appButtons.delete(key);
+                const appId = item._taskbarApp.get_id();
+                const wasPinnedPlaceholder = this._isPinnedPlaceholder(
+                    item._taskbarWindow,
+                    item._taskbarIsLauncher,
+                    item._taskbarIsPinnedPrimary
+                );
+                if (animateMembershipChanges &&
+                    (!wasPinnedPlaceholder ||
+                        newlyUnpinnedAppIds.has(appId))) {
+                    const restoringPreview = item._taskbarApp._simpleTaskbarMinimizedWindow &&
+                        !item._taskbarApp.window.minimized;
+                    if (restoringPreview && item._taskbarApp.restoreSource !== 'preview') {
+                        this._iconHoverAnimationController.removeItem(item);
+                        item.child.opacity = 0;
+                        animateTaskbarItemOutAndDestroy(item);
+                    } else {
+                        const duration = restoringPreview &&
+                            this._settings.get_string('window-minimize-effect') === WINDOW_MINIMIZE_EFFECT.MAGIC_LAMP
+                            ? MINIMIZED_PREVIEW_RESTORE_EXIT_TIME : null;
+                        animateTaskbarItemOutAndDestroy(item,
+                            duration);
+                    }
+                } else {
+                    item.destroy();
+                }
+            }
+        }
+    }
+
+    _syncEntryItems(entries, applicationEntries, locationEntries, {
+        animateMembershipChanges,
+        newlyPinnedAppIds,
+        externalDropAppId,
+    }) {
+        for (let index = 0; index < entries.length; index++) {
+            const {
+                key,
+                app,
+                window,
+                isLauncher,
+                isCombined,
+                isPinnedPrimary,
+            } = entries[index];
+            const isLocation = app._simpleTaskbarLocation;
+            const targetActor = isLocation ? this._locationActor : this.actor;
+            const targetIndex = isLocation
+                ? locationEntries.indexOf(entries[index])
+                : applicationEntries.indexOf(entries[index]);
+            let item = this._appButtons.get(key);
+            if (item && item._taskbarApp !== app) {
+                this._getPreviews().removeItem(item);
+                this._dragController.releaseDraggable(item);
+                this._untrackApp(item._taskbarApp);
+                this._destroyAppMenu(item._taskbarButton);
+                this._appButtons.delete(key);
+                item.destroy();
+                item = null;
+            }
+            if (!item) {
+                item = this._createAppButton(
+                    app,
+                    window,
+                    isLauncher,
+                    isCombined,
+                    isPinnedPrimary
+                );
+                this._trackApp(app);
+                this._appButtons.set(key, item);
+                this._syncButtonState(
+                    item,
+                    this._tracker.focus_app,
+                    taskbarFocusWindow(),
+                    false
+                );
+                placeTaskbarItemAtIndex(
+                    targetActor,
+                    item,
+                    targetIndex,
+                    isLocation ? null : this._showDesktopItem,
+                    isLocation ? [] : [this._pinnedSeparatorController.actor]
+                );
+                this._initializeItemAppearance(item);
+                const pinnedPlaceholder = this._isPinnedPlaceholder(
+                    window,
+                    isLauncher,
+                    isPinnedPrimary
+                );
+                item.show(
+                    animateMembershipChanges &&
+                        (!pinnedPlaceholder ||
+                            newlyPinnedAppIds.has(app.get_id())) &&
+                        app.get_id() !== externalDropAppId
+                );
+            } else {
+                placeTaskbarItemAtIndex(
+                    targetActor,
+                    item,
+                    targetIndex,
+                    isLocation ? null : this._showDesktopItem,
+                    isLocation ? [] : [this._pinnedSeparatorController.actor]
+                );
+            }
+            if (app._simpleTaskbarLocation)
+                this._appItemFactory.sync(item);
+            item._taskbarIsPinnedPrimary = isPinnedPrimary;
+
+            const applicationIndex = applicationEntries.indexOf(
+                entries[index]
+            );
+            const nextApplicationEntry = applicationIndex >= 0
+                ? applicationEntries[applicationIndex + 1]
+                : null;
+            const nextIsRunning = Boolean(nextApplicationEntry &&
+                !nextApplicationEntry.isLauncher);
+            const nextPinnedToRunningGap = isLauncher && nextIsRunning;
+            if (item._taskbarPinnedToRunningGap !== nextPinnedToRunningGap) {
+                item._taskbarPinnedToRunningGap = nextPinnedToRunningGap;
+                this._updateGlassGeometry(item);
+            }
+        }
+    }
+
+    _syncApplicationVisibility() {
+        const visible = panelApplicationsEnabled(this._settings);
+        this.actor.visible = visible;
+        this._locationActor.visible = !this._settings.get_boolean('default-gnome-panel');
+        this._syncCombineWhenFull();
+        this.applyAppearance();
+        if (!visible) {
+            this._getPreviews().hideTooltip(false);
+            this._getPreviews().hide();
+            this._clearAppButtons();
+            return;
+        }
+
+        this._syncDragEnabled();
+        this._queueRedisplay();
+    }
+
+    _clearAppButtons() {
+        const items = [...this._appButtons.values()];
+        this._appButtons.clear();
+        this._pinnedSeparatorController.clear();
+        for (const item of items) {
+            this._getPreviews().removeItem(item);
+            this._dragController.releaseDraggable(item);
+            this._untrackApp(item._taskbarApp);
+            this._destroyAppMenu(item._taskbarButton);
+            item.remove_all_transitions();
+            item.destroy();
+        }
+        for (const child of this.actor.get_children()) {
+            if (child === this._showDesktopItem)
+                continue;
+            child.remove_all_transitions();
+            child.destroy();
+        }
+        this._entryModel.resetSessionOrder();
+        this._shownInitially = false;
+    }
+
+    _removeMinimizedLocation(app, onRemoved) {
+        this._untrackApp(app);
+        const items = this._locationActor.get_children().filter(item =>
+            item._taskbarApp === app
+        );
+        let remaining = items.length;
+        if (remaining === 0) {
+            onRemoved();
+            return;
+        }
+
+        this._appButtons.delete(app.get_id());
+        for (const item of items) {
+            this._getPreviews().removeItem(item);
+            this._dragController.releaseDraggable(item);
+            this._destroyAppMenu(item._taskbarButton);
+            item.connect('destroy', () => {
+                item._taskbarApp = null;
+                if (--remaining === 0)
+                    onRemoved();
+            });
+            if (item.animatingOut)
+                continue;
+            if (this._shownInitially)
+                animateTaskbarItemOutAndDestroy(item);
+            else
+                item.destroy();
+        }
+    }
+
+    syncButtonStates(animate = true, force = false) {
+        const focusedApp = this._tracker.focus_app;
+        const focusedWindow = taskbarFocusWindow();
+        for (const item of this._appButtons.values())
+            this._syncButtonState(item, focusedApp, focusedWindow, animate, force);
+    }
+
+    _syncButtonState(item, focusedApp, focusedWindow, animate, force = false) {
+        const app = item._taskbarApp;
+        const window = item._taskbarWindow;
+        const button = item._taskbarButton;
+        const isLauncher = item._taskbarIsLauncher;
+        const isLocation = app._simpleTaskbarLocation;
+        const windowCount = isLauncher || isLocation
+            ? 0
+            : this._windowsForItem(item).length;
+        const running = !isLauncher && !isLocation && (window
+            ? windowCount > 0
+            : app.state === Shell.AppState.RUNNING && windowCount > 0);
+        const hasFocus = !isLauncher && !isLocation && (window
+            ? window === focusedWindow
+            : app === focusedApp &&
+                this._getInterestingWindows(app).includes(focusedWindow));
+        const focused = hasFocus && !this._startMenuOpen;
+        const focusHighlight = focused &&
+            (this._settings.get_boolean('windows-xp-theme-enabled') ||
+                this._settings.get_boolean(
+                    CLASSIC_HIGHLIGHT_SETTINGS.focusEnabled
+                ));
+        item.set_style_class_name(
+            `dash-item-container simple-taskbar-app-item` +
+            `${isLauncher ? ' simple-taskbar-app-launcher' : ''}` +
+            `${running ? ' running' : ''}` +
+            `${!isLauncher && !window && windowCount > 1
+                ? ' multiple-windows'
+                : ''}` +
+            `${focusHighlight ? ' focused' : ''}`
+        );
+        item._taskbarFocused = focused;
+        item._taskbarRunning = running;
+        item._taskbarWindowCount = Math.min(
+            windowCount,
+            MAX_RUNNING_INDICATORS
+        );
+        setStylePseudoClass(button, 'selected', focused);
+        const stateKey = `${focused}|${running}|${windowCount}|${focusHighlight}|${window ? window.get_title() : ''}`;
+        if (!force && item._taskbarStateKey === stateKey)
+            return;
+
+        item._taskbarStateKey = stateKey;
+        this._syncClassicHighlight(item);
+        this._updateIndicatorGeometry(item, animate);
+        if (item._taskbarProgressBar.visible)
+            this._overlayController.syncProgressBarGeometry(item);
+        button.accessible_name = window
+            ? `${window.get_title() || app.get_name()}, ${_('running')}`
+            : running
+                ? `${app.get_name()}, ${_('running')}`
+                : app.get_name();
+        this._syncItemLabel(item);
+    }
+
+    queueIconGeometryUpdate() {
+        this._iconGeometryController.queueIconGeometryUpdate();
+    }
+
+    updateWindowIconGeometries() {
+        this._iconGeometryController.updateWindowIconGeometries();
+    }
+
+    updateAppIconGeometry(app) {
+        this._iconGeometryController.updateAppIconGeometry(app);
+    }
+
+    _getMinimizePreviewTarget(window) {
+        const entries = this._locationController.getEntries();
+        const index = entries.findIndex(entry =>
+            entry.app._simpleTaskbarMinimizedWindow && entry.app.window === window
+        );
+        if (index < 0)
+            return null;
+
+        const item = this._appButtons.get(entries[index].key);
+        const allocated = item ? iconScreenGeometry(item._taskbarIcon) : null;
+        if (allocated)
+            return {geometry: allocated, position: this._settings.get_string('panel-position')};
+
+        const [x, y] = this._locationActor.get_transformed_position();
+        const vertical = panelIsVertical(this._settings);
+        const step = this._itemSlotWidth(null);
+        const cross = this._appearanceController.visualPanelHeight();
+        const mainInset = (step - this._iconSize) / 2;
+        const crossInset = (cross - this._iconSize) / 2;
+        return {
+            geometry: {
+                x: Math.round(x + (vertical ? crossInset : index * step + mainInset)),
+                y: Math.round(y + (vertical ? index * step + mainInset : crossInset)),
+                width: this._iconSize,
+                height: this._iconSize,
+            },
+            position: this._settings.get_string('panel-position'),
+        };
+    }
+
+    reorderTaskbarItem(sourceItem, targetItem, insertBefore) {
+        return this._dragController.reorderItem(
+            sourceItem,
+            targetItem,
+            insertBefore
+        );
+    }
+
+    handleDragOver(source, _actor, x, _y, _time) {
+        return this._dragController.handleDragOver(
+            source,
+            panelIsVertical(this._settings) ? _y : x
+        );
+    }
+
+    acceptDrop(source, _actor, _x, _y, _time) {
+        return this._dragController.acceptDrop(source);
+    }
+
+    acceptTaskbarItemDrop(item, source = null) {
+        return this._dragController.acceptItemDrop(item, source);
+    }
+
+
+
+    _queueRedisplay() {
+        if (this._startupSettling && !Main.layoutManager._startingUp) {
+            this._scheduleStartupSettle();
+            return;
+        }
+
+        if (this._redisplayWorkId)
+            Main.queueDeferredWork(this._redisplayWorkId);
+    }
+
+    _scheduleStartupSettle() {
+        if (!this._startupSettling)
+            return;
+
+        if (this._startupSettleId)
+            GLib.Source.remove(this._startupSettleId);
+        this._startupSettleId = GLib.timeout_add(
+            GLib.PRIORITY_DEFAULT,
+            STARTUP_SETTLE_DELAY,
+            () => {
+                this._startupSettleId = 0;
+                this._startupSettling = false;
+                // Initial discovery should not animate as a new launch.
+                this._shownInitially = false;
+                this._queueRedisplay();
+                return GLib.SOURCE_REMOVE;
+            }
+        );
+    }
+
+    _connectActiveWorkspaceSignals() {
+        this._disconnectActiveWorkspaceSignals();
+        const workspace = global.workspace_manager.get_active_workspace();
+        if (!workspace)
+            return;
+
+        this._activeWorkspace = workspace;
+        for (const signal of ['window-added', 'window-removed']) {
+            this._activeWorkspaceSignalIds.push(
+                workspace.connect(signal, () => {
+                    this._refreshWorkspaceIsolation();
+                })
+            );
+        }
+    }
+
+    _disconnectActiveWorkspaceSignals() {
+        for (const id of this._activeWorkspaceSignalIds)
+            this._activeWorkspace.disconnect(id);
+        this._activeWorkspaceSignalIds = [];
+        this._activeWorkspace = null;
+    }
+
+    _refreshWorkspaceIsolation(force = false, suppressAnimations = false) {
+        if (!force &&
+            !this._settings.get_boolean('isolate-workspaces') &&
+            !this._settings.get_boolean('isolate-monitors')) {
+            return;
+        }
+
+        this._getPreviews().hideTooltip(false);
+        this._getPreviews().hide();
+        if (suppressAnimations)
+            this._shownInitially = false;
+        for (const item of this.getItems()) {
+            if (item._taskbarApp && item._taskbarApp._simpleTaskbarLocation)
+                continue;
+            item._taskbarButton._taskbarMenu?.syncWindowScope();
+        }
+        this._queueRedisplay();
+    }
+
+    closeApp(app, timestamp) {
+        if (!this._settings.get_boolean('isolate-workspaces') &&
+            !this._settings.get_boolean('isolate-monitors')) {
+            app.request_quit();
+            return;
+        }
+
+        for (const window of this._getInterestingWindows(app)) {
+            if (window.get_compositor_private() !== null)
+                window.delete(timestamp);
+        }
+    }
+
+    _windowsForItem(item) {
+        return windowsForTaskbarItem(
+            item,
+            app => this._getInterestingWindows(app)
+        );
+    }
+
+    _handOverPinnedItems(entries, wantedKeys) {
+        if (this._showAppLabels())
+            return;
+
+        for (const entry of entries) {
+            if (!entry.isPinnedPrimary || entry.isLauncher ||
+                entry.isCombined || this._appButtons.has(entry.key))
+                continue;
+
+            for (const [key, item] of this._appButtons) {
+                if (wantedKeys.has(key) ||
+                    item._taskbarApp !== entry.app ||
+                    !item._taskbarIsPinnedPrimary ||
+                    item._taskbarIsLauncher ||
+                    item._taskbarIsCombinedApp ||
+                    Boolean(item._taskbarWindow) === Boolean(entry.window))
+                    continue;
+
+                this._getPreviews().removeItem(item);
+                this._destroyAppMenu(item._taskbarButton);
+                this._appButtons.delete(key);
+                this._appButtons.set(entry.key, item);
+                this._appItemFactory.bindWindow(item, entry.window);
+                this._syncItemLabel(item);
+                this._updateGlassGeometry(item);
+                break;
+            }
+        }
+    }
+
+    _isPinnedPlaceholder(window, isLauncher, isPinnedPrimary) {
+        return !window && (isLauncher || isPinnedPrimary);
+    }
+
+    _isPersistentPinned(app) {
+        return this._entryModel.isPersistentPinned(app);
+    }
+
+    _usePinnedAppLaunchers() {
+        return this._entryModel.usePinnedAppLaunchers();
+    }
+
+    _pinnedApps() {
+        return this._entryModel.pinnedApps();
+    }
+
+    _orderedApps(pinnedOnly = false) {
+        return this._entryModel.orderedApps(
+            pinnedOnly,
+            this._combineMode()
+        );
+    }
+
+    _orderedEntries(pinnedOnly = false) {
+        return this._entryModel.orderedEntries(
+            pinnedOnly,
+            this._combineMode(),
+            this._whenFullCombinedApps
+        );
+    }
+
+    _combineMode() {
+        return this._settings.get_string('combine-app-buttons-mode');
+    }
+
+    _syncCombineWhenFull() {
+        const labelWidth = this._appearanceController.labelMaxWidth();
+        const labelWidthChanged = labelWidth !== this._appLabelWidth;
+        this._appLabelWidth = labelWidth;
+        let combinedAppIds = new Set();
+        if (this._combineMode() === 'when-full' &&
+            this._availableWidth > 0) {
+            const layout = this._calculateWhenFullLayout();
+            combinedAppIds = layout.combinedAppIds;
+        }
+
+        const combinationChanged = !sameCombinedApps(
+            combinedAppIds,
+            this._whenFullCombinedApps
+        );
+        if (!combinationChanged && !labelWidthChanged)
+            return {combinationChanged: false, labelWidthChanged: false};
+
+        this._whenFullCombinedApps = combinedAppIds;
+        if (labelWidthChanged)
+            this._applyCurrentButtonWidths();
+        return {combinationChanged, labelWidthChanged};
+    }
+
+    _calculateWhenFullLayout() {
+        const pinnedApps = this._pinnedApps();
+        const apps = this._orderedApps(this._startupSettling);
+        const launcherCount = this._usePinnedAppLaunchers()
+            ? pinnedApps.length
+            : 0;
+        const locationEntries = this._settings.isDefaultPanelWindows
+            ? [] : this._locationController.getEntries();
+        const showLabels = this._showAppLabels();
+        const combinedAppIds = combinedAppsForLength({
+            appIds: apps.map(app => app.get_id()),
+            availableLength: this._availableWidth,
+            getWindowCount: index => this._getInterestingWindows(apps[index]).length,
+            measureCombinedApps: appIds => this._entriesWidth([
+                ...this._entryModel.uncombinedEntries(apps, launcherCount, appIds),
+                ...locationEntries,
+            ], showLabels),
+        });
+        return {combinedAppIds};
+    }
+
+    _entriesWidth(entries, showLabels) {
+        return taskbarEntriesLength(entries, {
+            showLabels,
+            showPinnedSeparator: this._settings.get_boolean('show-pinned-app-separator'),
+            showLocationSeparator: this._settings.get_boolean('show-location-separator'),
+            separatorExtent: TASKBAR_SEPARATOR_EXTENT,
+            measureEntry: (entry, entryShowLabels, pinnedToRunningGap) => {
+                const item = this._appButtons.get(entry.key);
+                const transitionGap = this._appearanceController.transitionGap(pinnedToRunningGap);
+                const iconSpacing = this._iconSpacing(entry.isLauncher);
+                const mainExtent = this._appearanceController.itemMainExtent(
+                    entry.window,
+                    entryShowLabels,
+                    this._appLabelWidth,
+                    entry.isCombined,
+                    this._iconSize,
+                    item ? item._taskbarLabel : null
+                );
+                return {mainExtent, iconSpacing, transitionGap};
+            },
+        });
+    }
+
+    _showAppLabels() {
+        return taskbarAppLabelsVisible(this._settings);
+    }
+
+    _hasItemsForApp(appId) {
+        return [...this._appButtons.values()].some(item =>
+            item._taskbarApp.get_id() === appId
+        );
+    }
+
+
+    _createAppButton(
+        app,
+        window = null,
+        isLauncher = false,
+        isCombined = false,
+        isPinnedPrimary = false
+    ) {
+        return this._appItemFactory.create(
+            app,
+            window,
+            isLauncher,
+            isCombined,
+            isPinnedPrimary
+        );
+    }
+
+    _initializeItemAppearance(item) {
+        this._syncItemLabel(item);
+        this._syncIndicatorVisibility(item);
+        this._overlayController.syncNotificationBadgeGeometry(item);
+        this._overlayController.syncProgressBarGeometry(item);
+        this._updateGlassGeometry(item);
+    }
+
+    _dragIsEnabled(item = null) {
+        if (!this._ignoreTaskbarLock &&
+            this._settings.get_boolean('taskbar-locked'))
+            return false;
+
+        if (item && item._taskbarIsShowDesktop)
+            return this._settings.get_boolean('windows-xp-theme-enabled');
+
+        if (!item)
+            return true;
+
+        return !item._taskbarApp._simpleTaskbarLocation;
+    }
+
+    _resetForGroupingChange() {
+        this._shownInitially = false;
+        this._getPreviews().hideTooltip(false);
+        this._getPreviews().hide();
+        return this._syncDragEnabled();
+    }
+
+    _syncDragEnabled(force = false) {
+        const configuration = [
+            this._ignoreTaskbarLock
+                ? false
+                : this._settings.get_boolean('taskbar-locked'),
+            this._settings.get_boolean('windows-xp-theme-enabled'),
+            this._combineMode(),
+            this._usePinnedAppLaunchers(),
+            this._entryModel.hidePinned(),
+        ].join(':');
+        if (!force && configuration === this._dragEnabled)
+            return false;
+
+        this._dragEnabled = configuration;
+        const sessionOrder = this._entryModel.sessionOrder;
+        const shownInitially = this._shownInitially;
+        this._rebuilding = true;
+        this._clearAppButtons();
+        this._entryModel.setSessionOrder(sessionOrder);
+        this._shownInitially = shownInitially;
+        this._suppressMembershipAnimation = true;
+        this._showDesktopController.syncDraggable();
+        this._queueRedisplay();
+        return true;
+    }
+
+    _syncFileManagerPlaces() {
+        this._itemInteractionController.syncFileManagerPlaces(
+            this.getItems()
+        );
+    }
+
+    _destroyAppMenu(button) {
+        this._itemInteractionController.destroyButton(button);
+    }
+
+
+    _trackApp(app) {
+        if (this._appSignals.has(app))
+            return;
+
+        const signal = app._simpleTaskbarLocation
+            ? 'changed'
+            : 'windows-changed';
+        if (!app._simpleTaskbarLocation)
+            this._appWindows.set(app, this._getInterestingWindows(app));
+        const id = app.connect(signal, () => {
+            this._getPreviews().windowsChanged(app);
+            if (!app._simpleTaskbarLocation && !this._appWindowsChanged(app))
+                return;
+            if (this._combineMode() === 'always' &&
+                !this._usePinnedAppLaunchers() &&
+                this._isPersistentPinned(app)) {
+                this.syncButtonStates();
+                this.queueIconGeometryUpdate();
+                return;
+            }
+            this._queueRedisplay();
+        });
+        this._appSignals.set(app, id);
+    }
+
+
+    _untrackApp(app) {
+        const id = this._appSignals.get(app);
+        if (!id)
+            return;
+
+        app.disconnect(id);
+        this._appSignals.delete(app);
+        this._appWindows.delete(app);
+    }
+
+    _appWindowsChanged(app) {
+        const windows = this._getInterestingWindows(app);
+        const previous = this._appWindows.get(app);
+        this._appWindows.set(app, windows);
+        return previous.length !== windows.length ||
+            windows.some(window => !previous.includes(window));
+    }
+
+    _updateGlassGeometry(item) {
+        this._appearanceController.updateGlassGeometry(item);
+    }
+
+    _glassHeight() {
+        return this._appearanceController.glassHeight();
+    }
+
+    _glassY() {
+        return this._appearanceController.glassY();
+    }
+
+    _glassInset() {
+        return this._appearanceController.glassInset();
+    }
+
+    _updateIndicatorGeometry(item, animate = false) {
+        this._appearanceController.updateIndicatorGeometry(item, animate);
+    }
+
+    _syncIndicatorColor(item) {
+        this._appearanceController.syncIndicatorColor(item);
+    }
+
+    _syncClassicHighlight(item) {
+        this._appearanceController.syncClassicHighlight(item);
+    }
+
+    _animateClick(item) {
+        const animation = this._settings.get_string(
+            'application-click-animation'
+        );
+        if (animation === APPLICATION_CLICK_ANIMATION.NONE ||
+            animation === APPLICATION_CLICK_ANIMATION.GNOME_ZOOM_OUT ||
+            item._taskbarApp._simpleTaskbarLocation) {
+            return;
+        }
+
+        animateTaskbarIconClick(item, animation);
+    }
+
+    _animatePinnedLaunch(item) {
+        if (this._settings.get_string(
+            'application-click-animation'
+        ) === APPLICATION_CLICK_ANIMATION.GNOME_ZOOM_OUT) {
+            animatePinnedLaunch(item);
+        }
+    }
+
+    _syncIndicatorVisibility(item) {
+        this._appearanceController.syncIndicatorVisibility(item);
+    }
+
+    _buttonWidth(
+        window,
+        showLabels = this._showAppLabels(),
+        labelWidth = this._appLabelWidth,
+        isCombined = false
+    ) {
+        return this._appearanceController.buttonWidth(
+            window,
+            showLabels,
+            labelWidth,
+            isCombined
+        );
+    }
+
+    _labelWidthForButton(window, isCombined = false) {
+        return this._appearanceController.labelWidthForButton(
+            window,
+            isCombined
+        );
+    }
+
+    _buttonContentHeight() {
+        return this._appearanceController.buttonContentHeight();
+    }
+
+    _syncLauncherIconPosition(item) {
+        this._appearanceController.syncLauncherIconPosition(item);
+    }
+
+    _iconSpacing(isLauncher) {
+        return this._appearanceController.iconSpacing(isLauncher);
+    }
+
+    _itemSlotWidth(
+        window,
+        isLauncher = false,
+        pinnedToRunningGap = false,
+        isCombined = false,
+        trailing = false
+    ) {
+        return this._appearanceController.itemSlotWidth(
+            window,
+            isLauncher,
+            pinnedToRunningGap,
+            isCombined,
+            trailing
+        );
+    }
+
+    _applyCurrentButtonWidths() {
+        this._appearanceController.applyCurrentButtonWidths();
+    }
+
+    _syncItemLabel(item) {
+        this._appearanceController.syncItemLabel(item);
+    }
+
+    _syncLabelSettings() {
+        for (const item of this._appButtons.values())
+            this._syncItemLabel(item);
+
+        const {combinationChanged, labelWidthChanged} =
+            this._syncCombineWhenFull();
+        if (!labelWidthChanged)
+            this._applyCurrentButtonWidths();
+        if (combinationChanged)
+            this._resetForGroupingChange();
+        this._queueRedisplay();
+        this.queueIconGeometryUpdate();
+    }
+}

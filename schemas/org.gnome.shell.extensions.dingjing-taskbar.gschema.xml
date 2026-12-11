@@ -1,0 +1,1391 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dingjing-taskbar"
+          path="/org/gnome/shell/extensions/dingjing-taskbar/">
+    <key name="panel-height" type="i">
+      <range min="30" max="175"/>
+      <default>36</default>
+      <summary>Taskbar height</summary>
+    </key>
+    <key name="panel-height-follow-icon-size" type="b">
+      <default>false</default>
+      <summary>Derive the taskbar thickness from the application icon size</summary>
+    </key>
+    <key name="panel-position" type="s">
+      <choices>
+        <choice value="top"/>
+        <choice value="bottom"/>
+        <choice value="left"/>
+        <choice value="right"/>
+      </choices>
+      <default>'bottom'</default>
+      <summary>Taskbar screen edge</summary>
+    </key>
+    <key name="panel-button-padding" type="i">
+      <range min="-1" max="20"/>
+      <default>-1</default>
+      <summary>Horizontal padding around panel buttons</summary>
+      <description>Use -1 for automatic padding or 0 through 20 for an explicit pixel value</description>
+    </key>
+    <key name="taskbar-dynamic-panel-button-padding" type="i">
+      <range min="-1" max="20"/>
+      <default>6</default>
+      <summary>Horizontal padding around panel buttons in dynamic panel mode</summary>
+      <description>Use -1 for automatic padding or 0 through 20 for an explicit pixel value</description>
+    </key>
+    <key name="panel-button-corner-radius" type="i">
+      <range min="-1" max="16"/>
+      <default>-1</default>
+      <summary>Corner radius of panel item highlights</summary>
+      <description>Use -1 for the theme default or 0 through 16 for an explicit pixel value</description>
+    </key>
+    <key name="panel-buttons-follow-app-highlight" type="b">
+      <default>true</default>
+      <summary>Match panel item highlights to application icons</summary>
+      <description>Give the clock, Quick Settings and extension indicators the hover highlight style, size and corner radius of application icons</description>
+    </key>
+    <key name="panel-autohide-enabled" type="b">
+      <default>false</default>
+      <summary>Hide the panel until the pointer reaches its screen edge</summary>
+    </key>
+    <key name="panel-dodge-windows-enabled" type="b">
+      <default>false</default>
+      <summary>Hide the panel when selected windows overlap it</summary>
+    </key>
+    <key name="panel-dodge-windows-mode" type="s">
+      <choices>
+        <choice value="all-windows"/>
+        <choice value="focused-application"/>
+        <choice value="focused-window"/>
+        <choice value="maximized-windows"/>
+      </choices>
+      <default>'focused-window'</default>
+      <summary>Windows that make the panel hide</summary>
+    </key>
+    <key name="panel-autohide-reveal-mode" type="s">
+      <choices>
+        <choice value="instant"/>
+        <choice value="delay"/>
+        <choice value="pressure"/>
+      </choices>
+      <default>'instant'</default>
+      <summary>Whether the pointer reveals the panel at once or after a delay</summary>
+    </key>
+    <key name="panel-autohide-reveal-fullscreen" type="b">
+      <default>false</default>
+      <summary>Allow pointer reveal over fullscreen applications</summary>
+    </key>
+    <key name="panel-autohide-reveal-overview" type="b">
+      <default>true</default>
+      <summary>Reveal the auto-hidden taskbar or panel while the Overview is open</summary>
+    </key>
+    <key name="panel-autohide-reveal-delay" type="i">
+      <range min="50" max="2000"/>
+      <default>250</default>
+      <summary>How long the pointer must rest on the screen edge before revealing</summary>
+    </key>
+    <key name="panel-autohide-pressure-threshold" type="i">
+      <range min="0" max="500"/>
+      <default>100</default>
+      <summary>How hard the pointer must push against the edge before revealing</summary>
+    </key>
+    <key name="panel-autohide-hide-delay" type="i">
+      <range min="0" max="2000"/>
+      <default>450</default>
+      <summary>How long the panel waits after the pointer leaves before hiding</summary>
+    </key>
+    <key name="panel-dodge-pointer-reveal-enabled" type="b">
+      <default>true</default>
+      <summary>Reveal the panel when the pointer reaches its edge</summary>
+    </key>
+    <key name="hot-edge-overview-enabled" type="b">
+      <default>false</default>
+      <summary>Push against the bottom screen edge to toggle Overview</summary>
+    </key>
+    <key name="hot-edge-pressure-threshold" type="i">
+      <range min="0" max="500"/>
+      <default>150</default>
+      <summary>Activation pressure for the bottom hot edge</summary>
+      <description>Pixels the pointer must travel past the bottom edge before Overview activates</description>
+    </key>
+    <key name="hot-edge-animation-enabled" type="b">
+      <default>false</default>
+      <summary>Show a ripple when the bottom hot edge activates</summary>
+    </key>
+    <key name="hot-edge-open-app-grid" type="b">
+      <default>false</default>
+      <summary>Open the app grid instead of the window overview from the bottom hot edge</summary>
+    </key>
+    <key name="icon-size" type="i">
+      <range min="13" max="128"/>
+      <default>17</default>
+      <summary>Application icon size</summary>
+    </key>
+    <key name="icon-spacing" type="i">
+      <range min="-5" max="16"/>
+      <default>3</default>
+      <summary>Space between application icons</summary>
+    </key>
+    <key name="icon-edge-padding" type="i">
+      <range min="3" max="20"/>
+      <default>7</default>
+      <summary>Space between application icons and the taskbar edges</summary>
+    </key>
+    <key name="taskbar-highlight-style" type="s">
+      <choices>
+        <choice value="glass"/>
+        <choice value="classic"/>
+      </choices>
+      <default>'glass'</default>
+      <summary>Application hover and focus effect</summary>
+    </key>
+    <key name="taskbar-highlight-size-follow-icon" type="b">
+      <default>false</default>
+      <summary>Keep the hover and focus effect around the icon and running indicator</summary>
+    </key>
+    <key name="taskbar-highlight-size-enabled" type="b">
+      <default>false</default>
+      <summary>Use a custom hover and focus effect size</summary>
+    </key>
+    <key name="taskbar-highlight-size" type="i">
+      <range min="8" max="176"/>
+      <default>32</default>
+      <summary>Hover and focus effect size across the panel</summary>
+    </key>
+    <key name="taskbar-highlight-length-enabled" type="b">
+      <default>false</default>
+      <summary>Use a custom hover and focus effect length</summary>
+    </key>
+    <key name="taskbar-highlight-length" type="i">
+      <range min="8" max="256"/>
+      <default>48</default>
+      <summary>Hover and focus effect length along the panel</summary>
+    </key>
+    <key name="classic-highlight-appicon-hover" type="b">
+      <default>true</default>
+      <summary>Highlight hovering application icons</summary>
+    </key>
+    <key name="classic-highlight-appicon-hover-background-color" type="s">
+      <default>'rgba(238, 238, 236, 0.1)'</default>
+      <summary>Hover highlight color</summary>
+    </key>
+    <key name="classic-highlight-appicon-pressed-background-color" type="s">
+      <default>'rgba(238, 238, 236, 0.18)'</default>
+      <summary>Pressed highlight color</summary>
+    </key>
+    <key name="classic-highlight-appicon-hover-border-radius" type="i">
+      <range min="0" max="10"/>
+      <default>8</default>
+      <summary>Hover highlight border radius</summary>
+    </key>
+    <key name="classic-focus-highlight" type="b">
+      <default>true</default>
+      <summary>Highlight the focused application</summary>
+    </key>
+    <key name="classic-focus-highlight-dominant" type="b">
+      <default>false</default>
+      <summary>Use the focused application's dominant icon color</summary>
+    </key>
+    <key name="classic-focus-highlight-color" type="s">
+      <default>'#EEEEEE'</default>
+      <summary>Focused application highlight color</summary>
+    </key>
+    <key name="classic-focus-highlight-opacity" type="i">
+      <range min="5" max="100"/>
+      <default>25</default>
+      <summary>Focused application highlight opacity</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-type" type="s">
+      <choices>
+        <choice value="none"/>
+        <choice value="simple"/>
+        <choice value="ripple"/>
+        <choice value="magnify"/>
+      </choices>
+      <default>'magnify'</default>
+      <summary>Application icon hover animation type</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-convexity" type="a{sd}">
+      <default>{'ripple': 2.0, 'magnify': 1.0}</default>
+      <summary>Application icon hover animation curve convexity</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-duration" type="a{su}">
+      <default>{'simple': uint32 160, 'ripple': 130, 'magnify': 80}</default>
+      <summary>Application icon hover animation duration</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-extent" type="a{si}">
+      <default>{'ripple': 4, 'magnify': 7}</default>
+      <summary>Application icon hover animation extent</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-rotation" type="a{si}">
+      <default>{'simple': 0, 'ripple': 10, 'magnify': 0}</default>
+      <summary>Application icon hover animation rotation</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-travel" type="a{sd}">
+      <default>{'simple': 0.29999999999999999, 'ripple': 0.40000000000000002, 'magnify': 0.0}</default>
+      <summary>Application icon hover animation travel</summary>
+    </key>
+    <key name="animate-appicon-hover-animation-zoom" type="a{sd}">
+      <default>{'simple': 1.0, 'ripple': 1.25, 'magnify': 2.0}</default>
+      <summary>Application icon hover animation zoom</summary>
+    </key>
+    <key name="show-notification-badges" type="b">
+      <default>true</default>
+      <summary>Show notification badges</summary>
+      <description>Show unread notification counts on application icons</description>
+    </key>
+    <key name="notification-badge-size" type="i">
+      <range min="50" max="200"/>
+      <default>100</default>
+      <summary>Notification badge size</summary>
+      <description>Notification badge size as a percentage of its automatic size</description>
+    </key>
+    <key name="notification-badge-position" type="s">
+      <choices>
+        <choice value="top-right"/>
+        <choice value="top-left"/>
+        <choice value="bottom-right"/>
+        <choice value="bottom-left"/>
+      </choices>
+      <default>'top-right'</default>
+      <summary>Notification badge position</summary>
+      <description>Corner of the application icon where the notification badge is shown</description>
+    </key>
+    <key name="show-progress-bars" type="b">
+      <default>false</default>
+      <summary>Show progress bars</summary>
+      <description>Show operation progress on application icons for applications that report it</description>
+    </key>
+    <key name="progress-bar-follow-indicator-colors" type="b">
+      <default>true</default>
+      <summary>Progress bars follow running indicator colors</summary>
+      <description>Use the running indicator color settings for the progress bar fill</description>
+    </key>
+    <key name="progress-bar-color" type="s">
+      <default>'#3584e4'</default>
+      <summary>Progress bar color</summary>
+      <description>Custom fill color used when progress bars do not follow the running indicator colors</description>
+    </key>
+    <key name="progress-bar-automatic-thickness" type="b">
+      <default>true</default>
+      <summary>Automatic progress bar thickness</summary>
+      <description>Derive the progress bar thickness from the application icon size</description>
+    </key>
+    <key name="progress-bar-thickness" type="i">
+      <range min="1" max="8"/>
+      <default>2</default>
+      <summary>Progress bar thickness</summary>
+      <description>Progress bar fill thickness in pixels</description>
+    </key>
+    <key name="running-indicator-style" type="s">
+      <choices>
+        <choice value="rounded"/>
+        <choice value="dots"/>
+        <choice value="squares"/>
+        <choice value="dashes"/>
+        <choice value="segmented"/>
+        <choice value="solid"/>
+        <choice value="ciliora"/>
+        <choice value="metro"/>
+      </choices>
+      <default>'metro'</default>
+      <summary>Running application indicator style</summary>
+    </key>
+    <key name="running-indicator-position" type="s">
+      <choices>
+        <choice value="top"/>
+        <choice value="bottom"/>
+        <choice value="left"/>
+        <choice value="right"/>
+      </choices>
+      <default>'bottom'</default>
+      <summary>Running application indicator position</summary>
+    </key>
+    <key name="running-indicator-size" type="i">
+      <range min="1" max="5"/>
+      <default>4</default>
+      <summary>Running application indicator thickness</summary>
+    </key>
+    <key name="running-indicator-full-length" type="b">
+      <default>false</default>
+      <summary>Stretch running indicators across the application icon</summary>
+    </key>
+    <key name="running-indicator-reserve-enabled" type="b">
+      <default>true</default>
+      <summary>Add space beside running indicators</summary>
+    </key>
+    <key name="running-indicator-reserve-symmetrical" type="b">
+      <default>false</default>
+      <summary>Add matching space opposite running indicators</summary>
+    </key>
+    <key name="running-indicator-reserve-size" type="i">
+      <range min="1" max="20"/>
+      <default>3</default>
+      <summary>Running indicator reserve size</summary>
+    </key>
+    <key name="custom-indicator-colors-enabled" type="b">
+      <default>false</default>
+      <summary>Use custom running indicator colors</summary>
+    </key>
+    <key name="match-icon-color" type="b">
+      <default>false</default>
+      <summary>Match the running indicator to the application icon color</summary>
+    </key>
+    <key name="focused-indicator-color" type="s">
+      <default>'#60aef7'</default>
+      <summary>Focused application indicator color</summary>
+    </key>
+    <key name="unfocused-indicator-color" type="s">
+      <default>'#8d8d8d'</default>
+      <summary>Unfocused application indicator color</summary>
+    </key>
+    <key name="transparency-enabled" type="b">
+      <default>true</default>
+      <summary>Enable taskbar transparency</summary>
+    </key>
+    <key name="transparency-level" type="i">
+      <range min="0" max="100"/>
+      <default>20</default>
+      <summary>Taskbar background transparency percentage</summary>
+    </key>
+    <key name="transparency-on-unmaximized" type="b">
+      <default>false</default>
+      <summary>Enable dynamic taskbar transparency</summary>
+    </key>
+    <key name="transparency-dynamic-behavior" type="s">
+      <choices>
+        <choice value="all-windows"/>
+        <choice value="focused-application"/>
+        <choice value="focused-window"/>
+        <choice value="maximized-windows"/>
+      </choices>
+      <default>'maximized-windows'</default>
+      <summary>Windows that restore taskbar transparency</summary>
+    </key>
+    <key name="transparency-dynamic-distance" type="i">
+      <range min="0" max="200"/>
+      <default>20</default>
+      <summary>Dynamic taskbar transparency trigger distance</summary>
+    </key>
+    <key name="transparency-dynamic-level" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Taskbar transparency without a matching window</summary>
+    </key>
+    <key name="transparency-dynamic-animation-time" type="i">
+      <range min="0" max="2000"/>
+      <default>300</default>
+      <summary>Taskbar transparency animation duration</summary>
+    </key>
+    <key name="panel-border-enabled" type="b">
+      <default>false</default>
+      <summary>Show the panel border in dark mode</summary>
+    </key>
+    <key name="panel-border-light-enabled" type="b">
+      <default>false</default>
+      <summary>Show the panel border in light mode</summary>
+    </key>
+    <key name="custom-panel-color-enabled" type="b">
+      <default>false</default>
+      <summary>Use a custom taskbar color</summary>
+    </key>
+    <key name="custom-panel-color" type="s">
+      <default>'#18181b'</default>
+      <summary>Custom taskbar color</summary>
+    </key>
+    <key name="custom-panel-gradient-enabled" type="b">
+      <default>false</default>
+      <summary>Use a gradient for the custom taskbar color</summary>
+    </key>
+    <key name="custom-panel-gradient-color" type="s">
+      <default>'#333333'</default>
+      <summary>Secondary custom taskbar color</summary>
+    </key>
+    <key name="custom-panel-gradient-direction" type="s">
+      <choices>
+        <choice value="vertical"/>
+        <choice value="horizontal"/>
+      </choices>
+      <default>'vertical'</default>
+      <summary>Custom taskbar gradient direction</summary>
+    </key>
+    <key name="panel-theme-follow-system" type="b">
+      <default>false</default>
+      <summary>Follow the active GNOME Shell theme</summary>
+    </key>
+    <key name="panel-theme" type="s">
+      <choices>
+        <choice value="light"/>
+        <choice value="dark"/>
+      </choices>
+      <default>'dark'</default>
+      <summary>Taskbar colour scheme when not following the system</summary>
+    </key>
+    <key name="panel-scroll-ignore-natural" type="b">
+      <default>false</default>
+      <summary>Scroll the taskbar and Dock the traditional way even when natural scrolling is on</summary>
+    </key>
+    <key name="workspace-scroll-action" type="s">
+      <choices>
+        <choice value="switch-workspace"/>
+        <choice value="cycle-windows"/>
+        <choice value="change-volume"/>
+        <choice value="do-nothing"/>
+      </choices>
+      <default>'switch-workspace'</default>
+      <summary>Action when scrolling over empty taskbar space</summary>
+    </key>
+    <key name="workspace-scroll-delay" type="i">
+      <range min="5" max="250"/>
+      <default>5</default>
+      <summary>Minimum delay between taskbar scroll actions in milliseconds</summary>
+    </key>
+    <key name="middle-click-action" type="s">
+      <choices>
+        <choice value="raise-windows"/>
+        <choice value="minimize-window"/>
+        <choice value="launch-new-instance"/>
+        <choice value="cycle-windows"/>
+        <choice value="cycle-windows-minimize"/>
+        <choice value="toggle-show-preview"/>
+        <choice value="toggle-cycle"/>
+        <choice value="toggle-spread"/>
+        <choice value="quit-applications"/>
+        <choice value="open-new-window"/>
+        <choice value="close-applications"/>
+      </choices>
+      <default>'launch-new-instance'</default>
+      <summary>Action when middle-clicking a running application</summary>
+    </key>
+    <key name="panel-menu-click-only" type="b">
+      <default>true</default>
+      <summary>Require a click to switch between panel menus</summary>
+    </key>
+    <key name="taskbar-locked" type="b">
+      <default>true</default>
+      <summary>Prevent application icons from being rearranged by dragging</summary>
+    </key>
+    <key name="notification-banner-bottom-end" type="b">
+      <default>true</default>
+      <summary>Align notification banners with the taskbar edge and clock</summary>
+    </key>
+    <key name="task-manager-app" type="s">
+      <default>'net.nokyan.Resources.desktop'</default>
+      <summary>Application opened by the taskbar Task Manager action</summary>
+    </key>
+    <key name="activities-button-visible" type="b">
+      <default>false</default>
+      <summary>Show the Activities button on the taskbar</summary>
+    </key>
+    <key name="activities-button-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'left'</default>
+      <summary>Activities button position</summary>
+    </key>
+    <key name="show-desktop-button-visible" type="b">
+      <default>false</default>
+      <summary>Show the Show Desktop button on the taskbar</summary>
+    </key>
+    <key name="show-desktop-button-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Place the Show Desktop button on the left or right</summary>
+    </key>
+    <key name="show-desktop-button-width" type="i">
+      <range min="1" max="40"/>
+      <default>12</default>
+      <summary>Show Desktop button width</summary>
+      <description>Customize the Show Desktop button width in pixels</description>
+    </key>
+    <key name="show-desktop-cancel-on-restore" type="b">
+      <default>true</default>
+      <summary>Cancel Show Desktop when a window is restored</summary>
+      <description>Restoring any tracked window cancels Show Desktop instead of keeping the remaining hidden windows available to restore</description>
+    </key>
+    <key name="show-desktop-button-invisible" type="b">
+      <default>false</default>
+      <summary>Hide the Show Desktop button separator</summary>
+      <description>Leave the Show Desktop button undrawn while it stays clickable and still highlights on hover</description>
+    </key>
+    <key name="show-desktop-button-custom-line-color-enabled" type="b">
+      <default>false</default>
+      <summary>Use a custom Show Desktop separator color</summary>
+    </key>
+    <key name="show-desktop-button-custom-line-color" type="s">
+      <default>'rgba(255,255,255,0.28)'</default>
+      <summary>Show Desktop separator color</summary>
+    </key>
+    <key name="windows-xp-show-desktop-position" type="i">
+      <default>0</default>
+      <summary>Position of Show Desktop among XP pinned applications</summary>
+    </key>
+    <key name="folder-menu-enabled" type="b">
+      <default>false</default>
+      <summary>Show a selected folder menu on the taskbar</summary>
+    </key>
+    <key name="folder-menu-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Folder Menu position</summary>
+    </key>
+    <key name="folder-menu-uri" type="s">
+      <default>''</default>
+      <summary>Folder displayed by the taskbar folder menu</summary>
+    </key>
+    <key name="focused-app-visible" type="b">
+      <default>false</default>
+      <summary>Show the focused application in the panel</summary>
+    </key>
+    <key name="focused-app-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'left'</default>
+      <summary>Focused Application position</summary>
+    </key>
+    <key name="focused-app-label" type="s">
+      <choices>
+        <choice value="app-name"/>
+        <choice value="window-title"/>
+        <choice value="app-name-and-title"/>
+      </choices>
+      <default>'app-name-and-title'</default>
+      <summary>Text shown by the Focused Application item</summary>
+    </key>
+    <key name="focused-app-max-width" type="i">
+      <range min="80" max="800"/>
+      <default>400</default>
+      <summary>Maximum width of the Focused Application label in pixels</summary>
+    </key>
+    <key name="panel-item-order" type="as">
+      <default>['left-box', 'center-box', 'right-box', 'start-button', 'activities', 'applications', 'folder-menu', 'tray-overflow', 'system-menu', 'clock', 'show-desktop']</default>
+      <summary>Panel item order within each position</summary>
+    </key>
+    <key name="multi-monitor-panels" type="b">
+      <default>true</default>
+      <summary>Show taskbar panels on every connected monitor</summary>
+    </key>
+    <key name="default-gnome-panel" type="b">
+      <default>false</default>
+      <summary>Use a GNOME-style panel without taskbar applications</summary>
+    </key>
+    <key name="hide-dash-enabled" type="b">
+      <default>true</default>
+      <summary>Hide the Overview Dash</summary>
+    </key>
+    <key name="launch-to-desktop-enabled" type="b">
+      <default>true</default>
+      <summary>Start the session on the desktop instead of the Overview</summary>
+    </key>
+    <key name="taskbar-show-locations" type="b">
+      <default>false</default>
+      <summary>Show locations in the taskbar</summary>
+    </key>
+    <key name="taskbar-show-minimized-windows" type="b">
+      <default>false</default>
+      <summary>Show minimized window thumbnails before taskbar locations</summary>
+    </key>
+    <key name="taskbar-show-trash" type="b">
+      <default>true</default>
+      <summary>Show Trash in the taskbar</summary>
+    </key>
+    <key name="taskbar-show-mounts" type="b">
+      <default>false</default>
+      <summary>Show drives and volumes in the taskbar</summary>
+    </key>
+    <key name="locations-show-mounted-only" type="b">
+      <default>true</default>
+      <summary>Only show mounted drives and volumes</summary>
+    </key>
+    <key name="locations-show-network" type="b">
+      <default>false</default>
+      <summary>Include network volumes</summary>
+    </key>
+    <key name="locations-show-home" type="b">
+      <default>false</default>
+      <summary>Show the Home folder</summary>
+    </key>
+    <key name="locations-show-desktop" type="b">
+      <default>false</default>
+      <summary>Show the Desktop folder</summary>
+    </key>
+    <key name="locations-show-documents" type="b">
+      <default>false</default>
+      <summary>Show the Documents folder</summary>
+    </key>
+    <key name="locations-show-downloads" type="b">
+      <default>true</default>
+      <summary>Show the Downloads folder</summary>
+    </key>
+    <key name="locations-show-music" type="b">
+      <default>false</default>
+      <summary>Show the Music folder</summary>
+    </key>
+    <key name="locations-show-pictures" type="b">
+      <default>false</default>
+      <summary>Show the Pictures folder</summary>
+    </key>
+    <key name="locations-show-videos" type="b">
+      <default>false</default>
+      <summary>Show the Videos folder</summary>
+    </key>
+    <key name="taskbar-dynamic" type="b">
+      <default>false</default>
+      <summary>Size the taskbar dynamically to its contents</summary>
+    </key>
+    <key name="taskbar-dynamic-floating" type="b">
+      <default>true</default>
+      <summary>Float the dynamic taskbar away from the screen edge</summary>
+    </key>
+    <key name="taskbar-floating" type="b">
+      <default>false</default>
+      <summary>Float the taskbar away from the screen edge</summary>
+    </key>
+    <key name="taskbar-floating-gap" type="i">
+      <range min="1" max="32"/>
+      <default>4</default>
+      <summary>Gap between the floating taskbar and the screen edge</summary>
+    </key>
+    <key name="taskbar-floating-snap-to-edge" type="b">
+      <default>true</default>
+      <summary>Snap the floating taskbar to the screen edge when a window is maximized</summary>
+    </key>
+    <key name="taskbar-floating-window-gap" type="i">
+      <range min="0" max="32"/>
+      <default>4</default>
+      <summary>Gap between maximized windows and the floating taskbar when snapping is disabled</summary>
+    </key>
+    <key name="taskbar-side-padding" type="i">
+      <range min="0" max="64"/>
+      <default>5</default>
+      <summary>Padding inside both ends of the dynamic or floating taskbar</summary>
+    </key>
+    <key name="taskbar-full-width-side-padding" type="i">
+      <range min="0" max="64"/>
+      <default>0</default>
+      <summary>Padding inside both ends of the full-width taskbar</summary>
+    </key>
+    <key name="taskbar-highlight-edge-gap" type="i">
+      <range min="0" max="16"/>
+      <default>3</default>
+      <summary>Space between the highlight and the edges of the dynamic taskbar</summary>
+    </key>
+    <key name="taskbar-max-length" type="i">
+      <range min="1" max="90"/>
+      <default>90</default>
+      <summary>Maximum dynamic taskbar length as a percentage of the monitor</summary>
+    </key>
+    <key name="edge-reveal-enabled" type="b">
+      <default>true</default>
+      <summary>Limit dynamic or floating taskbar reveal to its edge</summary>
+    </key>
+    <key name="taskbar-corner-radius" type="i">
+      <range min="0" max="64"/>
+      <default>22</default>
+      <summary>Dynamic or floating taskbar corner radius</summary>
+    </key>
+    <key name="windows-xp-theme-enabled" type="b">
+      <default>false</default>
+      <summary>Use Windows XP taskbar dimensions</summary>
+    </key>
+    <key name="windows-10-theme-enabled" type="b">
+      <default>false</default>
+      <summary>Use the Windows 10 taskbar style</summary>
+    </key>
+    <key name="macos-dock-theme-enabled" type="b">
+      <default>false</default>
+      <summary>Use the separate macOS Dock mode</summary>
+    </key>
+    <key name="macos-dock-mode-settings" type="a{sv}">
+      <default>{}</default>
+      <summary>Settings saved for macOS Dock mode</summary>
+    </key>
+    <key name="macos-dock-mode-settings-saved" type="b">
+      <default>false</default>
+      <summary>Whether macOS Dock mode settings are saved</summary>
+    </key>
+    <key name="taskbar-mode-settings" type="a{sv}">
+      <default>{'icon-size': &lt;29&gt;, 'system-menu-visible': &lt;false&gt;, 'start-menu-app-categories': &lt;true&gt;, 'start-menu-monitor-centered': &lt;false&gt;, 'app-alignment': &lt;'left'&gt;, 'hide-pinned-taskbar-apps': &lt;false&gt;, 'application-click-animation': &lt;'jelly'&gt;, 'custom-panel-color-enabled': &lt;false&gt;, 'panel-height': &lt;48&gt;, 'start-menu-recommended-apps': &lt;true&gt;, 'clock-visible': &lt;true&gt;, 'panel-theme-follow-system': &lt;false&gt;, 'panel-position': &lt;'bottom'&gt;, 'window-minimize-effect': &lt;'magic-lamp'&gt;, 'panel-item-order': &lt;['left-box', 'center-box', 'right-box', 'start-button', 'activities', 'applications', 'folder-menu', 'tray-overflow', 'system-menu', 'clock', 'show-desktop']&gt;, 'start-menu-context-menu-enabled': &lt;false&gt;, 'icon-spacing': &lt;3&gt;, 'show-desktop-button-visible': &lt;false&gt;, 'panel-button-padding': &lt;-1&gt;, 'start-menu-power-options-enabled': &lt;true&gt;, 'windows-start-menu-enabled': &lt;true&gt;, 'tray-overflow-enabled': &lt;false&gt;, 'activities-button-visible': &lt;true&gt;, 'animate-appicon-hover-animation-type': &lt;'magnify'&gt;, 'folder-menu-enabled': &lt;false&gt;, 'hot-edge-overview-enabled': &lt;false&gt;, 'hide-unpinned-taskbar-apps': &lt;false&gt;, 'taskbar-highlight-style': &lt;'glass'&gt;, 'start-menu-follow-panel-theme': &lt;true&gt;}</default>
+      <summary>Settings saved for Taskbar mode</summary>
+    </key>
+    <key name="taskbar-mode-settings-saved" type="b">
+      <default>true</default>
+      <summary>Whether Taskbar mode settings are saved</summary>
+    </key>
+    <key name="windows-xp-mode-settings" type="a{sv}">
+      <default>{}</default>
+      <summary>Settings saved for Windows XP mode</summary>
+    </key>
+    <key name="windows-xp-mode-settings-saved" type="b">
+      <default>false</default>
+      <summary>Whether Windows XP mode settings are saved</summary>
+    </key>
+    <key name="windows-10-mode-settings" type="a{sv}">
+      <default>{}</default>
+      <summary>Settings saved for Windows 10 mode</summary>
+    </key>
+    <key name="windows-10-mode-settings-saved" type="b">
+      <default>false</default>
+      <summary>Whether Windows 10 mode settings are saved</summary>
+    </key>
+    <key name="active-panel-mode" type="s">
+      <choices>
+        <choice value="taskbar"/>
+        <choice value="default-panel"/>
+        <choice value="windows-xp"/>
+        <choice value="windows-10"/>
+        <choice value="macos-dock"/>
+      </choices>
+      <default>'taskbar'</default>
+      <summary>Panel mode whose settings are currently active</summary>
+    </key>
+    <key name="panel-mode-profiles-initialized" type="b">
+      <default>true</default>
+      <summary>Whether panel mode profiles have been initialized</summary>
+    </key>
+    <key name="taskbar-horizontal-settings" type="a{sv}">
+      <default>{'icon-size': &lt;29&gt;, 'system-menu-visible': &lt;false&gt;, 'start-menu-app-categories': &lt;true&gt;, 'start-menu-monitor-centered': &lt;false&gt;, 'app-alignment': &lt;'left'&gt;, 'hide-pinned-taskbar-apps': &lt;false&gt;, 'application-click-animation': &lt;'jelly'&gt;, 'custom-panel-color-enabled': &lt;false&gt;, 'panel-height': &lt;48&gt;, 'start-menu-recommended-apps': &lt;true&gt;, 'clock-visible': &lt;true&gt;, 'panel-theme-follow-system': &lt;false&gt;, 'window-minimize-effect': &lt;'magic-lamp'&gt;, 'panel-item-order': &lt;['left-box', 'center-box', 'right-box', 'start-button', 'activities', 'applications', 'folder-menu', 'tray-overflow', 'system-menu', 'clock', 'show-desktop']&gt;, 'start-menu-context-menu-enabled': &lt;false&gt;, 'icon-spacing': &lt;3&gt;, 'show-desktop-button-visible': &lt;false&gt;, 'panel-button-padding': &lt;-1&gt;, 'start-menu-power-options-enabled': &lt;true&gt;, 'windows-start-menu-enabled': &lt;true&gt;, 'tray-overflow-enabled': &lt;false&gt;, 'activities-button-visible': &lt;true&gt;, 'animate-appicon-hover-animation-type': &lt;'magnify'&gt;, 'folder-menu-enabled': &lt;false&gt;, 'hot-edge-overview-enabled': &lt;false&gt;, 'hide-unpinned-taskbar-apps': &lt;false&gt;, 'taskbar-highlight-style': &lt;'glass'&gt;, 'start-menu-follow-panel-theme': &lt;true&gt;}</default>
+      <summary>Settings saved for a horizontal Taskbar panel</summary>
+    </key>
+    <key name="taskbar-horizontal-settings-saved" type="b">
+      <default>true</default>
+      <summary>Whether horizontal Taskbar settings are saved</summary>
+    </key>
+    <key name="taskbar-vertical-settings" type="a{sv}">
+      <default>{}</default>
+      <summary>Settings saved for a vertical Taskbar panel</summary>
+    </key>
+    <key name="taskbar-vertical-settings-saved" type="b">
+      <default>false</default>
+      <summary>Whether vertical Taskbar settings are saved</summary>
+    </key>
+    <key name="taskbar-axis-profiles-enabled" type="b">
+      <default>true</default>
+      <summary>Keep separate horizontal and vertical Taskbar settings</summary>
+    </key>
+    <key name="active-panel-axis" type="s">
+      <choices>
+        <choice value="horizontal"/>
+        <choice value="vertical"/>
+      </choices>
+      <default>'horizontal'</default>
+      <summary>Panel axis whose settings are currently active</summary>
+    </key>
+    <key name="panel-axis-profiles-initialized" type="b">
+      <default>true</default>
+      <summary>Whether panel axis profiles have been initialized</summary>
+    </key>
+    <key name="panel-profile-transition" type="b">
+      <default>false</default>
+      <summary>Whether a panel profile transition is in progress</summary>
+    </key>
+    <key name="hide-pinned-taskbar-apps" type="b">
+      <default>false</default>
+      <summary>Hide pinned taskbar applications while they are not running</summary>
+    </key>
+    <key name="hide-pinned-secondary-monitors" type="b">
+      <default>false</default>
+      <summary>Hide pinned applications on secondary monitor taskbars</summary>
+      <description>Show pinned applications only on the primary monitor taskbar, while secondary monitors show running windows alone</description>
+    </key>
+    <key name="use-pinned-apps-as-launchers" type="b">
+      <default>false</default>
+      <summary>Use pinned applications as separate launchers</summary>
+      <description>Keep pinned applications as launchers and show their running windows separately</description>
+    </key>
+    <key name="keep-pinned-app-windows-together" type="b">
+      <default>false</default>
+      <summary>Keep windows of pinned applications in the pinned section</summary>
+      <description>When application windows are not combined, show every window of a pinned application beside it instead of moving the extra windows to the running applications section</description>
+    </key>
+    <key name="hide-unpinned-taskbar-apps" type="b">
+      <default>false</default>
+      <summary>Hide unpinned taskbar applications</summary>
+      <description>When pinned applications are used as launchers, show only pinned applications and their running windows</description>
+    </key>
+    <key name="show-pinned-app-separator" type="b">
+      <default>false</default>
+      <summary>Show a separator between pinned and running applications</summary>
+      <description>Show a line between pinned and running applications</description>
+    </key>
+    <key name="show-location-separator" type="b">
+      <default>true</default>
+      <summary>Show a separator before locations</summary>
+      <description>Show a line between applications and locations</description>
+    </key>
+    <key name="show-start-button-separator" type="b">
+      <default>false</default>
+      <summary>Show a separator beside the Start button</summary>
+      <description>Show a line between the Start button and applications</description>
+    </key>
+    <key name="combine-app-buttons-mode" type="s">
+      <choices>
+        <choice value="always"/>
+        <choice value="when-full"/>
+        <choice value="never"/>
+      </choices>
+      <default>'always'</default>
+      <summary>Choose when windows from the same application are combined</summary>
+    </key>
+    <key name="application-overflow-enabled" type="b">
+      <default>false</default>
+      <summary>Show applications that do not fit in an overflow popup</summary>
+    </key>
+    <key name="application-overflow-style" type="s">
+      <choices>
+        <choice value="taskbar"/>
+        <choice value="list"/>
+      </choices>
+      <default>'taskbar'</default>
+      <summary>Application overflow popup style</summary>
+    </key>
+    <key name="hide-app-labels" type="b">
+      <default>false</default>
+      <summary>Hide window title labels when applications are not combined</summary>
+    </key>
+    <key name="group-apps-label-font-size" type="i">
+      <range min="6" max="24"/>
+      <default>14</default>
+      <summary>Application title font size</summary>
+      <description>Font size for window title labels on uncombined applications</description>
+    </key>
+    <key name="group-apps-label-font-weight" type="s">
+      <choices>
+        <choice value="inherit"/>
+        <choice value="normal"/>
+        <choice value="lighter"/>
+        <choice value="bold"/>
+        <choice value="bolder"/>
+      </choices>
+      <default>'inherit'</default>
+      <summary>Application title font weight</summary>
+      <description>Font weight for window title labels on uncombined applications</description>
+    </key>
+    <key name="group-apps-label-max-width" type="i">
+      <range min="30" max="1000"/>
+      <default>160</default>
+      <summary>Application title maximum width</summary>
+      <description>Maximum width in pixels for window title labels on uncombined applications</description>
+    </key>
+    <key name="group-apps-use-fixed-width" type="b">
+      <default>true</default>
+      <summary>Use a fixed application title width</summary>
+      <description>Use the maximum label width for every uncombined application</description>
+    </key>
+    <key name="isolate-workspaces" type="b">
+      <default>false</default>
+      <summary>Show running applications from the active workspace only</summary>
+    </key>
+    <key name="isolate-monitors" type="b">
+      <default>false</default>
+      <summary>Show running applications only on the taskbar for their monitor</summary>
+    </key>
+    <key name="super-number-keybindings-enabled" type="b">
+      <default>true</default>
+      <summary>Use Simple Taskbar behavior for Super+1 through Super+9</summary>
+    </key>
+    <key name="application-click-action" type="s">
+      <choices>
+        <choice value="cycle-windows-minimize"/>
+        <choice value="cycle-windows"/>
+        <choice value="toggle-show-preview"/>
+        <choice value="toggle-cycle"/>
+        <choice value="toggle-spread"/>
+        <choice value="toggle-windows"/>
+        <choice value="raise-windows"/>
+        <choice value="launch-new-instance"/>
+      </choices>
+      <default>'toggle-cycle'</default>
+      <summary>Action when a running application is clicked</summary>
+    </key>
+    <key name="application-click-animation" type="s">
+      <choices>
+        <choice value="none"/>
+        <choice value="gnome-zoom-out"/>
+        <choice value="bounce"/>
+        <choice value="jump"/>
+        <choice value="heartbeat"/>
+        <choice value="squish"/>
+        <choice value="jelly"/>
+        <choice value="spin"/>
+        <choice value="spin_3d"/>
+        <choice value="flip"/>
+        <choice value="roll"/>
+        <choice value="zoom_fade"/>
+        <choice value="squeeze"/>
+        <choice value="glow"/>
+        <choice value="dim"/>
+        <choice value="tada"/>
+        <choice value="swing"/>
+        <choice value="shake"/>
+        <choice value="move_up"/>
+        <choice value="move_down"/>
+        <choice value="move_left"/>
+        <choice value="move_right"/>
+        <choice value="enlarge"/>
+        <choice value="shrink"/>
+      </choices>
+      <default>'jelly'</default>
+      <summary>Application click animation</summary>
+    </key>
+    <key name="window-minimize-effect" type="s">
+      <choices>
+        <choice value="gnome-default"/>
+        <choice value="magic-lamp"/>
+      </choices>
+      <default>'magic-lamp'</default>
+      <summary>Window minimize effect</summary>
+    </key>
+    <key name="shift-click-action" type="s">
+      <choices>
+        <choice value="raise-windows"/>
+        <choice value="minimize-window"/>
+        <choice value="launch-new-instance"/>
+        <choice value="cycle-windows"/>
+        <choice value="cycle-windows-minimize"/>
+        <choice value="toggle-show-preview"/>
+        <choice value="toggle-cycle"/>
+        <choice value="toggle-spread"/>
+        <choice value="quit-applications"/>
+      </choices>
+      <default>'minimize-window'</default>
+      <summary>Action when Shift-clicking a running application</summary>
+    </key>
+    <key name="ctrl-click-action" type="s">
+      <choices>
+        <choice value="raise-windows"/>
+        <choice value="minimize-window"/>
+        <choice value="launch-new-instance"/>
+        <choice value="cycle-windows"/>
+        <choice value="cycle-windows-minimize"/>
+        <choice value="toggle-show-preview"/>
+        <choice value="toggle-cycle"/>
+        <choice value="toggle-spread"/>
+        <choice value="quit-applications"/>
+      </choices>
+      <default>'launch-new-instance'</default>
+      <summary>Action when Ctrl-clicking a running application</summary>
+    </key>
+    <key name="shift-middle-click-action" type="s">
+      <choices>
+        <choice value="raise-windows"/>
+        <choice value="minimize-window"/>
+        <choice value="launch-new-instance"/>
+        <choice value="cycle-windows"/>
+        <choice value="cycle-windows-minimize"/>
+        <choice value="toggle-show-preview"/>
+        <choice value="toggle-cycle"/>
+        <choice value="toggle-spread"/>
+        <choice value="quit-applications"/>
+      </choices>
+      <default>'launch-new-instance'</default>
+      <summary>Action when Shift-middle-clicking a running application</summary>
+    </key>
+    <key name="scroll-icon-action" type="s">
+      <choices>
+        <choice value="switch-workspace"/>
+        <choice value="cycle-windows"/>
+        <choice value="do-nothing"/>
+      </choices>
+      <default>'switch-workspace'</default>
+      <summary>Action when scrolling over an application icon</summary>
+    </key>
+    <key name="scroll-icon-delay" type="i">
+      <range min="5" max="250"/>
+      <default>5</default>
+      <summary>Minimum delay between application icon scrolls in milliseconds</summary>
+    </key>
+    <key name="scroll-icon-follow-panel-delay" type="b">
+      <default>true</default>
+      <summary>Use the active taskbar or Dock scroll delay for application icon scrolling</summary>
+    </key>
+    <key name="application-hover-action" type="s">
+      <choices>
+        <choice value="show-previews"/>
+        <choice value="show-tooltip"/>
+        <choice value="do-nothing"/>
+      </choices>
+      <default>'show-previews'</default>
+      <summary>Action when hovering over an application icon</summary>
+    </key>
+    <key name="show-window-previews-timeout" type="i">
+      <range min="0" max="2000"/>
+      <default>320</default>
+      <summary>Delay before showing window previews</summary>
+    </key>
+    <key name="leave-timeout" type="i">
+      <range min="0" max="2000"/>
+      <default>300</default>
+      <summary>Delay before hiding window previews</summary>
+    </key>
+    <key name="peek-mode" type="b">
+      <default>true</default>
+      <summary>Enable window preview peeking</summary>
+    </key>
+    <key name="enter-peek-mode-timeout" type="i">
+      <range min="50" max="2000"/>
+      <default>50</default>
+      <summary>Delay before window preview peeking</summary>
+    </key>
+    <key name="peek-mode-opacity" type="i">
+      <range min="0" max="255"/>
+      <default>40</default>
+      <summary>Opacity of other windows while peeking</summary>
+    </key>
+    <key name="preview-middle-click-close" type="b">
+      <default>true</default>
+      <summary>Close a window when its preview is middle-clicked</summary>
+    </key>
+    <key name="grid-alt-tab-enabled" type="b">
+      <default>true</default>
+      <summary>Replace the application switcher with a grid of open windows</summary>
+    </key>
+    <key name="grid-alt-tab-isolate-workspaces" type="b">
+      <default>false</default>
+      <summary>Show Grid Alt-Tab windows from the current workspace only</summary>
+    </key>
+    <key name="grid-alt-tab-show-on-primary-monitor" type="b">
+      <default>false</default>
+      <summary>Always display Grid Alt-Tab on the primary monitor</summary>
+    </key>
+    <key name="grid-alt-tab-isolate-monitors" type="b">
+      <default>false</default>
+      <summary>Show Grid Alt-Tab windows from its display monitor only</summary>
+    </key>
+    <key name="grid-alt-tab-max-card-size" type="i">
+      <range min="120" max="500"/>
+      <default>250</default>
+      <summary>Maximum Grid Alt-Tab card preview height</summary>
+    </key>
+    <key name="grid-alt-tab-hotkey" type="as">
+      <default>['&lt;Alt&gt;Tab']</default>
+      <summary>Internal forward shortcut for Grid Alt-Tab</summary>
+    </key>
+    <key name="grid-alt-tab-backward-hotkey" type="as">
+      <default>['&lt;Shift&gt;&lt;Alt&gt;Tab']</default>
+      <summary>Internal backward shortcut for Grid Alt-Tab</summary>
+    </key>
+    <key name="nautilus-places-enabled" type="b">
+      <default>true</default>
+      <summary>Show common folder shortcuts in the Nautilus taskbar menu</summary>
+    </key>
+    <key name="app-alignment" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+      </choices>
+      <default>'center'</default>
+      <summary>Application icon alignment</summary>
+    </key>
+    <key name="start-button-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'center'</default>
+      <summary>Start button position</summary>
+    </key>
+    <key name="start-button-follow-app-alignment" type="b">
+      <default>true</default>
+      <summary>Move the Start button with the application icon alignment</summary>
+    </key>
+    <key name="quick-settings-icon-spacing" type="i">
+      <range min="-1" max="20"/>
+      <default>-1</default>
+      <summary>Spacing between Quick Settings status icons</summary>
+      <description>Use -1 for the GNOME default or 0 through 20 for an explicit pixel value; ignored while the Windows XP Theme is enabled</description>
+    </key>
+    <key name="start-button-padding" type="i">
+      <range min="0" max="20"/>
+      <default>2</default>
+      <summary>Padding between the Start button and the panel edge when positioned at either end</summary>
+    </key>
+    <key name="start-button-custom-icon" type="s">
+      <default>''</default>
+      <summary>Bundled icon, icon theme identifier, URI, or path for the Start button</summary>
+    </key>
+    <key name="gnome-start-button-visible" type="b">
+      <default>true</default>
+      <summary>Show the original GNOME Applications button</summary>
+    </key>
+    <key name="system-menu-visible" type="b">
+      <default>false</default>
+      <summary>Show the Quick Settings button</summary>
+    </key>
+    <key name="clock-visible" type="b">
+      <default>true</default>
+      <summary>Show the clock</summary>
+    </key>
+    <key name="clock-style" type="s">
+      <choices>
+        <choice value="gnome"/>
+        <choice value="windows"/>
+      </choices>
+      <default>'windows'</default>
+      <summary>Show the time above the date when the taskbar has room</summary>
+    </key>
+    <key name="clock-date-order" type="s">
+      <choices>
+        <choice value="day-month-year"/>
+        <choice value="month-day-year"/>
+        <choice value="year-month-day"/>
+      </choices>
+      <default>'day-month-year'</default>
+      <summary>Date order in the Windows-style clock</summary>
+    </key>
+    <key name="windows-start-menu-enabled" type="b">
+      <default>true</default>
+      <summary>Replace the GNOME applications view with an Eleven-style Start Menu</summary>
+    </key>
+    <key name="app-grid-layout" type="s">
+      <choices>
+        <choice value="auto"/>
+        <choice value="custom"/>
+      </choices>
+      <default>'auto'</default>
+      <summary>Whether the GNOME app grid uses a custom size</summary>
+    </key>
+    <key name="app-grid-columns" type="i">
+      <range min="2" max="12"/>
+      <default>6</default>
+      <summary>Columns in the GNOME app grid</summary>
+    </key>
+    <key name="app-grid-rows" type="i">
+      <range min="2" max="10"/>
+      <default>4</default>
+      <summary>Rows in the GNOME app grid</summary>
+    </key>
+    <key name="start-menu-show-locations" type="b">
+      <default>false</default>
+      <summary>Show folder shortcuts in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-home" type="b">
+      <default>false</default>
+      <summary>Show the Home folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-desktop" type="b">
+      <default>false</default>
+      <summary>Show the Desktop folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-documents" type="b">
+      <default>false</default>
+      <summary>Show the Documents folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-downloads" type="b">
+      <default>true</default>
+      <summary>Show the Downloads folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-music" type="b">
+      <default>false</default>
+      <summary>Show the Music folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-pictures" type="b">
+      <default>false</default>
+      <summary>Show the Pictures folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-show-videos" type="b">
+      <default>false</default>
+      <summary>Show the Videos folder in the Start Menu</summary>
+    </key>
+    <key name="start-menu-context-menu-enabled" type="b">
+      <default>false</default>
+      <summary>Show selected shortcuts in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-installed-apps" type="b">
+      <default>true</default>
+      <summary>Show the Installed Apps shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-event-viewer" type="b">
+      <default>true</default>
+      <summary>Show the Event Viewer shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-system" type="b">
+      <default>true</default>
+      <summary>Show the System shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-network" type="b">
+      <default>true</default>
+      <summary>Show the Network Connections shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-disk-management" type="b">
+      <default>true</default>
+      <summary>Show the Disk Management shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-terminal" type="b">
+      <default>true</default>
+      <summary>Show the Terminal shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-task-manager" type="b">
+      <default>true</default>
+      <summary>Show the Task Manager shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-file-manager" type="b">
+      <default>true</default>
+      <summary>Show the File Explorer shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-run" type="b">
+      <default>true</default>
+      <summary>Show the Run shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-context-show-desktop" type="b">
+      <default>true</default>
+      <summary>Show the Desktop shortcut in the Start button context menu</summary>
+    </key>
+    <key name="start-menu-show-profile-picture" type="b">
+      <default>true</default>
+      <summary>Show the account profile picture in the Start Menu</summary>
+    </key>
+    <key name="start-menu-power-options-enabled" type="b">
+      <default>true</default>
+      <summary>Show power options in the Start Menu instead of Quick Settings</summary>
+    </key>
+    <key name="start-menu-open-all-apps" type="b">
+      <default>true</default>
+      <summary>Open the Eleven-style Start Menu directly to All Apps</summary>
+    </key>
+    <key name="start-menu-recommended-apps" type="b">
+      <default>true</default>
+      <summary>Show frequently used applications in the Eleven-style Start Menu</summary>
+    </key>
+    <key name="start-menu-hide-pinned-app-titles" type="b">
+      <default>true</default>
+      <summary>Hide names below pinned Start Menu application icons</summary>
+    </key>
+    <key name="start-menu-running-indicators" type="b">
+      <default>true</default>
+      <summary>Show running indicators in the Start Menu</summary>
+      <description>Show taskbar-style indicators below running application icons</description>
+    </key>
+    <key name="start-menu-app-categories" type="b">
+      <default>true</default>
+      <summary>Organize All Apps into selectable application categories</summary>
+    </key>
+    <key name="spotlight-enabled" type="b">
+      <default>false</default>
+      <summary>Open a Spotlight search bar with its own shortcut</summary>
+    </key>
+    <key name="spotlight-hotkey" type="as">
+      <default>['&lt;Super&gt;space']</default>
+      <summary>Shortcut that opens Spotlight</summary>
+    </key>
+    <key name="spotlight-displaced-input-source-keys" type="as">
+      <default>[]</default>
+      <summary>Internal input source shortcuts moved aside for Spotlight</summary>
+    </key>
+    <key name="start-menu-theme" type="s">
+      <choices>
+        <choice value="dark"/>
+        <choice value="light"/>
+        <choice value="shell"/>
+      </choices>
+      <default>'dark'</default>
+      <summary>Eleven-style Start Menu colour theme</summary>
+    </key>
+    <key name="start-menu-follow-panel-theme" type="b">
+      <default>true</default>
+      <summary>Use the panel's effective light or dark theme for the Eleven-style Start Menu</summary>
+    </key>
+    <key name="start-menu-follow-panel-transparency" type="b">
+      <default>false</default>
+      <summary>Use the panel's configured transparency for the Eleven-style Start Menu</summary>
+    </key>
+    <key name="start-menu-monitor-centered" type="b">
+      <default>false</default>
+      <summary>Center the Eleven-style Start Menu on the monitor</summary>
+    </key>
+    <key name="start-menu-super-key" type="b">
+      <default>true</default>
+      <summary>Open the Eleven-style Start Menu with Super and move Overview to Super+Tab</summary>
+    </key>
+    <key name="start-menu-displaced-overlay-key" type="as">
+      <default>[]</default>
+      <summary>Recovery state for the Mutter overlay key</summary>
+    </key>
+    <key name="start-menu-super-tab" type="b">
+      <default>false</default>
+      <summary>Open the Eleven-style Start Menu with Super+Tab</summary>
+    </key>
+    <key name="start-menu-super-tab-hotkey" type="as">
+      <default>['&lt;Super&gt;Tab']</default>
+      <summary>Internal Super+Tab shortcut for the Start Menu or Overview</summary>
+    </key>
+    <key name="start-menu-custom-hotkey" type="as">
+      <default>[]</default>
+      <summary>Custom shortcut for the Eleven-style Start Menu</summary>
+    </key>
+    <key name="overview-custom-hotkey" type="as">
+      <default>[]</default>
+      <summary>Shortcut that opens the Overview instead of Super+Tab while Super opens the Eleven-style Start Menu</summary>
+    </key>
+    <key name="super-e-file-manager-enabled" type="b">
+      <default>true</default>
+      <summary>Open the default file manager with Super+E</summary>
+    </key>
+    <key name="super-e-file-manager-hotkey" type="as">
+      <default>['&lt;Super&gt;e']</default>
+      <summary>Internal Super+E shortcut for the default file manager</summary>
+    </key>
+    <key name="start-menu-pinned-apps" type="as">
+      <default>[]</default>
+      <summary>Applications and folders pinned to the Eleven-style Start Menu</summary>
+    </key>
+    <key name="target-prefs-page" type="s">
+      <default>''</default>
+      <summary>Preferences page to display when opening settings</summary>
+    </key>
+    <key name="clock-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Clock position</summary>
+    </key>
+    <key name="system-menu-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Quick Settings position</summary>
+    </key>
+    <key name="volume-mixer-enabled" type="b">
+      <default>true</default>
+      <summary>Show per-application volume controls in Quick Settings</summary>
+    </key>
+    <key name="tray-overflow-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Tray overflow position</summary>
+    </key>
+    <key name="tray-overflow-enabled" type="b">
+      <default>false</default>
+      <summary>Collect application tray icons behind a panel arrow</summary>
+    </key>
+    <key name="integration-enabled" type="b">
+      <default>false</default>
+    </key>
+    <child name="dock" schema="org.gnome.shell.extensions.dingjing-taskbar.dock"/>
+    <child name="default-panel" schema="org.gnome.shell.extensions.dingjing-taskbar.default-panel"/>
+  </schema>
+</schemalist>

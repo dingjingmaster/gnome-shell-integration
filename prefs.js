@@ -10,6 +10,8 @@ import {DURATION_STEP, MAX_DURATION, MIN_DURATION} from './ripple/constants.js';
 import EffectStorage from './ripple/core/effect/effect_storage.js';
 import {Keys as RippleKeys} from './ripple/enums.js';
 import {getDefaultsPath, getEffectsPath} from './ripple/utils/paths.js';
+import {fillTaskbarPage} from './simple-taskbar/prefs.js';
+import {simpleTaskbarSchema} from './simple-taskbar/settings.js';
 import {StatusTrayPreferences} from './status-tray/prefs.js';
 import {statusTraySchema} from './status-tray/settings.js';
 
@@ -56,6 +58,15 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         });
         window.add(tray);
         new StatusTrayPreferences().fillPage(window, tray, this.getSettings(statusTraySchema));
+
+        const taskbar = new Adw.PreferencesPage({
+            name: 'simple-taskbar',
+            title: t('Simple Taskbar'),
+            icon_name: 'preferences-desktop-appearance-symbolic',
+        });
+        window.add(taskbar);
+        fillTaskbarPage(window, taskbar, () => this.getSettings(simpleTaskbarSchema),
+            this.dir.get_child('simple-taskbar').get_path(), t);
     }
 
     pageControls(window, page, settings) {

@@ -11,6 +11,8 @@ import {BingWallpaper} from './bing.js';
 import {Compiz} from './compiz.js';
 import {Ripple} from './ripple.js';
 import {Snow} from './snow.js';
+import {SimpleTaskbar} from './simple-taskbar.js';
+import {simpleTaskbarSchema} from './simple-taskbar/settings.js';
 import {StatusTray} from './status-tray.js';
 import {statusTraySchema} from './status-tray/settings.js';
 
@@ -35,6 +37,8 @@ export default class Integration extends Extension {
 
     startDesktop() {
         this.tray = new StatusTray(this.getSettings(statusTraySchema), this.dir.get_child('status-tray').get_path());
+        this.taskbar = new SimpleTaskbar(this.dir.get_child('simple-taskbar'),
+            () => this.getSettings(simpleTaskbarSchema), () => this.openTaskbarPreferences());
         this.compiz = new Compiz(this.settings);
         this.bing = new BingWallpaper(this.settings);
         this.snow = new Snow(this.settings, this.dir.get_child('snowflake.svg'));
@@ -52,6 +56,13 @@ export default class Integration extends Extension {
             modes, () => this.settings.set_boolean('enabled', !this.settings.get_boolean('enabled')));
         Main.wm.addKeybinding('clear-shortcut', this.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             modes, () => this.snow.clear());
+    }
+
+    openTaskbarPreferences() {
+        const settings = this.getSettings(simpleTaskbarSchema);
+        if (!settings.get_string('target-prefs-page'))
+            settings.set_string('target-prefs-page', 'taskbar');
+        this.openPreferences();
     }
 
     syncIndicator() {
@@ -124,7 +135,8 @@ export default class Integration extends Extension {
         this.compiz.destroy();
         this.bing.destroy();
         this.tray.destroy();
-        this.tray = null;
+        this.taskbar.destroy();
+        this.tray = this.taskbar = null;
         this.compiz = this.bing = null;
         this.indicator = this.icon = this.switches = this.intensities = this.snow = null;
     }

@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 sultech
+
+import Gio from 'gi://Gio';
+import Shell from 'gi://Shell';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {translate as _} from '../../translation.js';
+
+import {
+    DISKS_APP_ID,
+    LOGS_APP_ID,
+    SETTINGS_APP_ID,
+    TERMINAL_APP_IDS,
+    findInstalledApp,
+    openSettingsPanel,
+    taskManagerCandidates,
+} from '../shared/systemApps.js';
+
+const CONTEXT_MENU_SETTING_KEYS = Object.freeze([
+    'windows-start-menu-enabled',
+    'start-menu-context-menu-enabled',
+    'start-menu-context-installed-apps',
+    'start-menu-context-event-viewer',
+    'start-menu-context-system',
+    'start-menu-context-network',
+    'start-menu-context-disk-management',
+    'start-menu-context-terminal',
+    'start-menu-context-task-manager',
+    'start-menu-context-file-manager',
+    'start-menu-context-run',
+    'start-menu-context-show-desktop',
+    'task-manager-app',
+]);
+
+export class StartButtonContextMenuController {
+    constructor({
+        settings,
+        menu,
+        closeMenus,
+        openFileManager,
+        toggleDesktop,
+    }) {
+        this._settings = settings;
+        this._closeMenus = closeMenus;
+        this._openFileManager = openFileManager;
+        this._toggleDesktop = toggleDesktop;
+        this._appSystem = Shell.AppSystem.get_default();
+        this._section = new PopupMenu.PopupMenuSection();
+        this._separator = new PopupMenu.PopupSeparatorMenuItem();
+        menu.addMenuItem(this._section);
+        menu.addMenuItem(this._separator);
+        for (const key of CONTEXT_MENU_SETTING_KEYS) {
+            settings.connectObject(
+                `changed::${key}`,
+                () => this.sync(),
+                this
+            );
+        }
+        this.sync();
+    }
+
+    sync() {
+        this._section.removeAll();
+        if (!this._settings.get_boolean('windows-start-menu-enabled') ||
+            !this._settings.get_boolean('start-menu-context-menu-enabled')) {
+            this._separator.visible = false;
+            return;
+        }
+
+        const settingsApp = this._appSystem.lookup_app(SETTINGS_APP_ID);
+        if (settingsApp) {
+            this._addToggleAction(
+                'start-menu-context-installed-apps',
+                _('Installed Apps'),
+                () => this._openSettings('applications')
+            );
+        }
+
+        this._addAppAction(
+            'start-menu-context-event-viewer',
+            _('Event Viewer'),
+            [LOGS_APP_ID]
+        );
+
+        if (settingsApp) {
+            this._addToggleAction(
+                'start-menu-context-system',
+                _('System'),
+                () => this._openSettings('system', ['about'])
+            );
+            this._addToggleAction(
+                'start-menu-context-network',
+                _('Network Connections'),
+                () => this._openSettings('network')
+            );
+        }
+
+        this._addAppAction(
+            'start-menu-context-disk-management',
+            _('Disk Management'),
+            [DISKS_APP_ID]
+        );
+        this._addAppAction(
+            'start-menu-context-terminal',
+            _('Terminal'),
+            TERMINAL_APP_IDS
+        );
+
+        if (this._settings.get_boolean('start-menu-context-task-manager')) {
+            const taskManager = this._findApp(
+                taskManagerCandidates(this._settings.get_string('task-manager-app'))
+            );
+            if (taskManager) {
+                this._section.addAction(
+                    _('Task Manager'),
+                    () => this._activateApp(taskManager)
+                );
+            }
+        }
+
+        if (this._settings.get_boolean('start-menu-context-file-manager') &&
+            Gio.app_info_get_default_for_type('inode/directory', false)) {
+            this._section.addAction(
+                _('File Explorer'),
+                () => this._openFileManager()
+            );
+        }
+
+        this._addToggleAction(
+            'start-menu-context-run',
+            _('Run'),
+            () => this._activate(() => Main.openRunDialog())
+        );
+        this._addToggleAction(
+            'start-menu-context-show-desktop',
+            _('Desktop'),
+            () => this._activate(() => this._toggleDesktop())
+        );
+
+        this._separator.visible = !this._section.isEmpty();
+    }
+
+    destroy() {
+        this._settings.disconnectObject(this);
+        this._section.removeAll();
+        this._section = null;
+        this._separator = null;
+        this._appSystem = null;
+        this._toggleDesktop = null;
+        this._openFileManager = null;
+        this._closeMenus = null;
+        this._settings = null;
+    }
+
+    _addToggleAction(key, label, callback) {
+        if (this._settings.get_boolean(key))
+            this._section.addAction(label, callback);
+    }
+
+    _addAppAction(key, label, appIds) {
+        if (!this._settings.get_boolean(key))
+            return;
+
+        const app = this._findApp(appIds);
+        if (!app)
+            return;
+
+        this._section.addAction(label, () => this._activateApp(app));
+    }
+
+    _findApp(appIds) {
+        return findInstalledApp(appIds, appId => this._appSystem.lookup_app(appId));
+    }
+
+    _activateApp(app) {
+        this._activate(() => app.activate());
+    }
+
+    _activate(callback) {
+        this._closeMenus();
+        callback();
+    }
+
+    _openSettings(panel, args = []) {
+        this._activate(() => openSettingsPanel(panel, args));
+    }
+}

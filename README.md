@@ -1,6 +1,6 @@
 # GNOME Shell Integration
 
-GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」「涟漪」和「状态托盘」五个标签页。
+GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」「涟漪」「状态托盘」和「简洁任务栏」六个标签页。
 
 ## 飘雪
 
@@ -28,12 +28,18 @@ GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz �
 
 托盘代码来自 Keith Vassallo 的 [Status Tray](https://github.com/keithvassallomt/status-tray)（GPL-3.0）。
 
+## 简洁任务栏
+
+任务栏、Dock、窗口预览、应用分组、快捷键和多显示器选项集中在「简洁任务栏」标签页。首次保持关闭，与本机原版的启用状态一致。启用后会使用本机现有的底部布局。遇到其他任务栏扩展时，集成版暂停接管面板。
+
+任务栏代码来自 [Simple Taskbar](https://github.com/Sultech/simple-taskbar)（GPL-2.0-or-later）。集成版提供任务栏、Dock 和 GNOME 面板布局。
+
 ## 安装
 
 在项目根目录打包，然后在运行 GNOME Shell 50 的机器上安装生成的 ZIP。
 
 ```sh
-gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --extra-source=status-tray.js --extra-source=status-tray --extra-source=LICENSE --podir="$PWD/po" .
+gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --extra-source=status-tray.js --extra-source=status-tray --extra-source=simple-taskbar.js --extra-source=simple-taskbar --extra-source=LICENSE --podir="$PWD/po" .
 gnome-extensions install snowfall@dingjingmaster.github.io.shell-extension.zip
 ```
 
