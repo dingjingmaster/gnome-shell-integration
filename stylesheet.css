@@ -1,0 +1,30 @@
+/* Status Tray Extension Styles */
+
+.integration-status-tray-icon {
+    icon-size: 16px;
+}
+
+/* Panel button styling — tight padding so multiple tray icons group
+ * compactly, matching the AppIndicator extension and the native
+ * GNOME status icons. */
+.panel-button.integration-status-tray-button {
+    -natural-hpadding: 2px;
+    -minimum-hpadding: 2px;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* Symbolic icon styling for dark mode */
+.integration-status-tray-icon-symbolic {
+    icon-size: 16px;
+    -st-icon-style: symbolic;
+}
+
+.integration-status-tray-overflow-preview {
+    width: 18px;
+    height: 18px;
+}
+
+.integration-status-tray-overflow-preview-icon {
+    icon-size: 11px;
+}

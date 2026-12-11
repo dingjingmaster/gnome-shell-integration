@@ -11,6 +11,8 @@ import {BingWallpaper} from './bing.js';
 import {Compiz} from './compiz.js';
 import {Ripple} from './ripple.js';
 import {Snow} from './snow.js';
+import {StatusTray} from './status-tray.js';
+import {statusTraySchema} from './status-tray/settings.js';
 
 const levels = ['off', 'light', 'steady', 'heavy', 'variable'];
 
@@ -32,6 +34,7 @@ export default class Integration extends Extension {
     }
 
     startDesktop() {
+        this.tray = new StatusTray(this.getSettings(statusTraySchema), this.dir.get_child('status-tray').get_path());
         this.compiz = new Compiz(this.settings);
         this.bing = new BingWallpaper(this.settings);
         this.snow = new Snow(this.settings, this.dir.get_child('snowflake.svg'));
@@ -120,6 +123,8 @@ export default class Integration extends Extension {
         this.snow.destroy();
         this.compiz.destroy();
         this.bing.destroy();
+        this.tray.destroy();
+        this.tray = null;
         this.compiz = this.bing = null;
         this.indicator = this.icon = this.switches = this.intensities = this.snow = null;
     }

@@ -288,3 +288,297 @@ msgstr "缩放模糊"
 
 msgid "Click to close the preview"
 msgstr "点击关闭预览"
+
+msgid "Enable Status Tray"
+msgstr "启用状态托盘"
+
+msgid "Drag to reorder"
+msgstr "拖动排序"
+
+msgid "Change icon"
+msgstr "更换图标"
+
+msgid "Customize icon effect"
+msgstr "自定义图标效果"
+
+msgid "Icon for %s"
+msgstr "%s 的图标"
+
+msgid "Effect settings for %s"
+msgstr "%s 的效果设置"
+
+msgid "Match %s by name when the application changes its tray ID on each launch."
+msgstr "如果应用每次启动时都会更改托盘 ID，请按名称匹配 %s。"
+
+msgid "Current Icon"
+msgstr "当前图标"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Custom icon"
+msgstr "自定义图标"
+
+msgid "Custom override"
+msgstr "自定义替换"
+
+msgid "Using the default glyph"
+msgstr "使用默认图标"
+
+msgid "Using app-provided icon"
+msgstr "使用应用提供的图标"
+
+msgid "Use as Fallback Only"
+msgstr "仅作为备用图标"
+
+msgid "Only apply when the app sends a low-quality icon or no icon"
+msgstr "应用提供低清晰度图标或没有提供图标时使用"
+
+msgid "Ignore App Status Icons"
+msgstr "忽略应用状态图标"
+
+msgid "Keep the chosen icon even when the app changes its status icon"
+msgstr "应用更换状态图标时仍使用所选图标"
+
+msgid "Match by App Name"
+msgstr "按应用名称匹配"
+
+msgid "Search icons..."
+msgstr "搜索图标…"
+
+msgid "Symbolic"
+msgstr "单色"
+
+msgid "Applications"
+msgstr "应用程序"
+
+msgid "Choose File..."
+msgstr "选择文件…"
+
+msgid "Reset to Default"
+msgstr "恢复默认"
+
+msgid "Type at least 2 characters to search."
+msgstr "输入至少两个字符开始搜索。"
+
+msgid "No icons found. Try a different search term."
+msgstr "未找到图标，请更换搜索词。"
+
+msgid "No icons available in this category."
+msgstr "此分类没有可用图标。"
+
+msgid "Choose Icon"
+msgstr "选择图标"
+
+msgid "Images"
+msgstr "图片"
+
+msgid "Effect Parameters"
+msgstr "效果参数"
+
+msgid "Desaturation"
+msgstr "去饱和度"
+
+msgid "Amount of colour removed (0 = full colour, 1 = grayscale)"
+msgstr "减少颜色的程度（0 为原色，1 为灰度）"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Lighten or darken the icon"
+msgstr "调亮或调暗图标"
+
+msgid "Contrast"
+msgstr "对比度"
+
+msgid "Increase or decrease contrast"
+msgstr "提高或降低图标对比度"
+
+msgid "Tint Colour"
+msgstr "着色颜色"
+
+msgid "Custom Tint"
+msgstr "自定义着色"
+
+msgid "Apply a colour tint to the icon"
+msgstr "给图标叠加颜色"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Set Shortcut"
+msgstr "设置快捷键"
+
+msgid "Press a key combination"
+msgstr "按下组合键"
+
+msgid "Press Esc to cancel, or Backspace to remove the shortcut."
+msgstr "按 Esc 取消，按退格键清除快捷键。"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "How tray icons are drawn in the top bar"
+msgstr "设置顶栏托盘图标的外观"
+
+msgid "Icon style"
+msgstr "图标样式"
+
+msgid "How tray icons are displayed"
+msgstr "选择应用图标的显示方式"
+
+msgid "Symbolic (monochrome)"
+msgstr "单色图标"
+
+msgid "Original (colored)"
+msgstr "原始彩色图标"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "The size of icons in the top bar"
+msgstr "顶栏图标的大小"
+
+msgid "Padding between icons"
+msgstr "图标间距"
+
+msgid "Gap in pixels between adjacent tray icons"
+msgstr "相邻托盘图标之间的像素间距"
+
+msgid "Interaction"
+msgstr "交互"
+
+msgid "What happens when you reach for a tray icon"
+msgstr "设置点击图标和使用快捷键时的操作"
+
+msgid "Click action"
+msgstr "点击操作"
+
+msgid "Right click always shows the menu"
+msgstr "右键始终显示菜单"
+
+msgid "Click for menu (default)"
+msgstr "点击打开菜单（默认）"
+
+msgid "Left click to open, Right click for menu"
+msgstr "左键打开应用，右键打开菜单"
+
+msgid "Double-click to open, Click for menu"
+msgstr "双击打开应用，单击打开菜单"
+
+msgid "Placement"
+msgstr "位置"
+
+msgid "Which part of the top bar holds the tray"
+msgstr "选择托盘所在的顶栏区域"
+
+msgid "Panel position"
+msgstr "顶栏位置"
+
+msgid "Which top bar box holds the tray icons"
+msgstr "选择顶栏的左侧、中间或右侧"
+
+msgid "Left"
+msgstr "左侧"
+
+msgid "Centre"
+msgstr "中间"
+
+msgid "Right"
+msgstr "右侧"
+
+msgid "Open menu shortcut"
+msgstr "打开菜单的快捷键"
+
+msgid "Opens the leftmost tray menu and focuses it. Left and Right move between menus. Not checked against shortcuts used elsewhere."
+msgstr "打开并聚焦最左侧的托盘菜单。按左右方向键切换菜单。"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "Overflow"
+msgstr "折叠"
+
+msgid "Collapse extra tray icons into a single button"
+msgstr "将多余的托盘图标收进一个按钮"
+
+msgid "Enable overflow"
+msgstr "启用折叠"
+
+msgid "Extra icons collapse into one button"
+msgstr "将多余图标收进折叠按钮"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "A popup menu, or a strip that slides out in the panel"
+msgstr "以弹出菜单或顶栏滑动条显示折叠图标"
+
+msgid "Icon menu"
+msgstr "图标菜单"
+
+msgid "Icon strip"
+msgstr "图标条"
+
+msgid "Button icon"
+msgstr "按钮图标"
+
+msgid "Standard icon, a live preview, or your own"
+msgstr "使用标准图标、实时预览或自定义图标"
+
+msgid "Static icon"
+msgstr "静态图标"
+
+msgid "Dynamic preview (colour)"
+msgstr "彩色动态图标预览"
+
+msgid "Dynamic preview (monochrome)"
+msgstr "单色动态图标预览"
+
+msgid "Custom overflow icon"
+msgstr "自定义折叠图标"
+
+msgid "Using the default overflow glyph"
+msgstr "使用默认折叠图标"
+
+msgid "Choose…"
+msgstr "选择…"
+
+msgid "Overflow Button"
+msgstr "折叠按钮"
+
+msgid "Strip width"
+msgstr "图标条宽度"
+
+msgid "How many icons the strip shows before it scrolls"
+msgstr "图标条同时显示的图标数量"
+
+msgid "Inline icon limit"
+msgstr "直接显示的图标上限"
+
+msgid "How many icons stay in the panel"
+msgstr "保留在顶栏上的图标数量"
+
+msgid "Tray Apps"
+msgstr "托盘应用"
+
+msgid "Drag to reorder. Click the icon to customize. Toggle to show or hide."
+msgstr "拖动排序，点击图标可自定义，使用开关显示或隐藏。"
+
+msgid "Reset icon order"
+msgstr "恢复默认图标顺序"
+
+msgid "No apps detected yet"
+msgstr "尚未检测到应用"
+
+msgid "Start an app with tray support (like Nextcloud, Discord, Slack) and it will appear here"
+msgstr "启动支持托盘的应用后，它会出现在这里。"
+
+msgid "Status Tray"
+msgstr "状态托盘"
+
+msgid "Loading…"
+msgstr "正在加载…"

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="snowfall@dingjingmaster.github.io">
+  <schema id="org.gnome.shell.extensions.dingjing-status-tray" path="/org/gnome/shell/extensions/dingjing-status-tray/">
+
+    <key name="enabled" type="b">
+      <default>true</default>
+    </key>
+
+    <key name="disabled-apps" type="as">
+      <default>@as []</default>
+      <summary>Disabled apps</summary>
+      <description>List of app IDs to hide from the tray. Apps in this list will not show tray icons even when running.</description>
+    </key>
+
+    <key name="icon-mode" type="s">
+      <default>'original'</default>
+      <summary>Icon display mode</summary>
+      <description>How to display tray icons. 'symbolic' converts icons to monochrome to match the panel style. 'original' shows the app's original colored icons.</description>
+    </key>
+
+    <key name="icon-size" type="i">
+      <default>16</default>
+      <range min="14" max="20"/>
+      <summary>Tray icon size</summary>
+      <description>Size in pixels of tray icons shown in the top bar. Range: 14-20.</description>
+    </key>
+
+    <key name="icon-padding" type="i">
+      <default>4</default>
+      <range min="0" max="20"/>
+      <summary>Padding between tray icons</summary>
+      <description>Gap in pixels between adjacent tray icons in the panel. Applied as half this value of horizontal padding on each side of every icon. Range: 0-20.</description>
+    </key>
+
+    <key name="click-action" type="s">
+      <choices>
+        <choice value="menu"/>
+        <choice value="activate"/>
+        <choice value="activate-double"/>
+      </choices>
+      <default>'menu'</default>
+      <summary>Tray icon click action</summary>
+      <description>What a left click on a tray icon does. 'menu' shows the app menu (default). 'activate' opens the app window on left click and shows the menu on right click. 'activate-double' opens the app window on double click and shows the menu on single click. Right click always shows the menu; middle click always triggers the app's secondary action.</description>
+    </key>
+
+    <key name="toggle-menu" type="as">
+      <default>@as []</default>
+      <summary>Shortcut to open the tray menu</summary>
+      <description>Keyboard shortcut that opens the leftmost tray icon's menu and moves key focus into it, so the tray can be reached without a pointer. Left and Right then move between the open menus. An empty list means no shortcut is bound.</description>
+    </key>
+
+    <key name="app-order" type="as">
+      <default>['yIgHgfyefZ', 'hazTNPlj7p', 'wechat', 'sunlogin-client']</default>
+      <summary>App order</summary>
+      <description>Custom ordering of tray items by app ID. Apps not in this list appear in discovery order.</description>
+    </key>
+
+    <key name="icon-overrides" type="a{ss}">
+      <default>@a{ss} {}</default>
+      <summary>Icon overrides</summary>
+      <description>Map of app IDs to custom icon names or file paths. When set, these override the app-provided icon.</description>
+    </key>
+
+    <key name="icon-effect-overrides" type="a{ss}">
+      <default>@a{ss} {}</default>
+      <summary>Per-app icon effect overrides</summary>
+      <description>Map of app IDs to JSON-encoded effect parameters. Each value is a JSON object with: desaturation (0-1), brightness (-1 to 1), contrast (0-2), useTint (boolean), tintColor ([r,g,b] 0-1 each).</description>
+    </key>
+
+    <key name="icon-fallback-overrides" type="as">
+      <default>@as []</default>
+      <summary>Fallback-only icon overrides</summary>
+      <description>List of app IDs whose icon overrides are only used when the app sends a pixbuf or no icon.</description>
+    </key>
+
+    <key name="icon-lock-overrides" type="as">
+      <default>@as []</default>
+      <summary>Locked icon overrides</summary>
+      <description>List of app IDs whose icon overrides ignore app status icon changes. When locked, the chosen override stays in place regardless of NewIcon signals from the app.</description>
+    </key>
+
+    <key name="title-aliases" type="a{ss}">
+      <default>@a{ss} {}</default>
+      <summary>Display-name aliases for apps with unstable SNI Ids</summary>
+      <description>Maps an app's display name to a stable appId used as the settings key. Opt-in per app via the "Match by App Name" switch in icon customization. Intended for apps (e.g. Karing) that randomize their SNI Id on every launch.</description>
+    </key>
+
+    <key name="panel-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Panel box for tray icons</summary>
+      <description>Which top bar box holds the tray icons. 'right' is the default status area. 'center' places them alongside the clock, 'left' alongside the Activities button. Fine-grained ordering within a box relative to other extensions is not offered; use a panel-management extension for that.</description>
+    </key>
+
+    <key name="overflow-enabled" type="b">
+      <default>false</default>
+      <summary>Enable panel overflow</summary>
+      <description>When enabled, tray items beyond the inline limit collapse into a single overflow button at the rightmost end of the tray.</description>
+    </key>
+
+    <key name="overflow-inline-count" type="i">
+      <default>0</default>
+      <summary>Inline icon count</summary>
+      <description>Number of tray items to show directly in the panel before overflowing into the overflow button's menu. Set to 0 to keep every tray item in the overflow menu. Range: 0-20.</description>
+    </key>
+
+    <key name="overflow-icon-style" type="s">
+      <choices>
+        <choice value="static"/>
+        <choice value="dynamic-original"/>
+        <choice value="dynamic-symbolic"/>
+        <choice value="custom"/>
+      </choices>
+      <default>'static'</default>
+      <summary>Overflow icon style</summary>
+      <description>How to render the overflow button in the panel. 'static' uses the bundled tray glyph; 'dynamic-original' previews up to four hidden tray icons in their original colours; 'dynamic-symbolic' previews them recoloured to monochrome with a separating outline; 'custom' uses the icon set in overflow-custom-icon.</description>
+    </key>
+
+    <key name="overflow-custom-icon" type="s">
+      <default>''</default>
+      <summary>Custom overflow icon</summary>
+      <description>Icon for the overflow button when overflow-icon-style is 'custom'. Either a theme icon name or an absolute file path (a leading '/' selects file mode). When empty or pointing at a missing file, the bundled glyph is used instead.</description>
+    </key>
+
+    <key name="overflow-mode" type="s">
+      <choices>
+        <choice value="menu"/>
+        <choice value="strip"/>
+      </choices>
+      <default>'menu'</default>
+      <summary>Overflow mode</summary>
+      <description>How overflowed tray items are shown. 'menu' lists them in the overflow button's popup menu. 'strip' puts them in a strip beside a chevron button, which slides the strip out in the panel and back again. A strip holding more icons than overflow-strip-width scrolls.</description>
+    </key>
+
+    <key name="overflow-strip-width" type="i">
+      <default>4</default>
+      <summary>Icon strip width</summary>
+      <description>How many icons the strip shows at once when overflow-mode is 'strip'. Any more scroll, with the mouse wheel or by clicking an icon at the strip's edge. Range: 1-20.</description>
+    </key>
+
+    <key name="panel-dark" type="b">
+      <default>true</default>
+      <summary>Whether the top bar is dark (internal)</summary>
+      <description>Written by the extension from the text colour the shell theme gives the top bar, for the preferences window, which can't see the shell theme itself, and as a fallback before the tray is on screen. On a light top bar, monochrome icons are inverted so they come out dark. The color-scheme setting can't answer this: GNOME keeps a dark top bar under the 'default' scheme. Not meant to be set by hand; the extension rewrites it whenever the top bar changes between light and dark.</description>
+    </key>
+
+  </schema>
+</schemalist>

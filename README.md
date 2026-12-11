@@ -1,6 +1,6 @@
 # GNOME Shell Integration
 
-GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」和「涟漪」四个标签页。
+GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」「涟漪」和「状态托盘」五个标签页。
 
 ## 飘雪
 
@@ -22,12 +22,18 @@ GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz �
 
 着色器及过渡模块来自 Nick Redwill 的 Ripple（GPL-3.0）。
 
+## 状态托盘
+
+提供 StatusNotifierItem／AppIndicator 应用图标、原生菜单、拖动排序与折叠。图标、交互和应用设置集中在同一页。默认使用原始彩色图标、16 px 大小、4 px 间距，放在顶栏右侧，点击打开菜单。默认顺序沿用本机配置。已有托盘服务运行时，集成版等待该服务退出。
+
+托盘代码来自 Keith Vassallo 的 [Status Tray](https://github.com/keithvassallomt/status-tray)（GPL-3.0）。
+
 ## 安装
 
 在项目根目录打包，然后在运行 GNOME Shell 50 的机器上安装生成的 ZIP。
 
 ```sh
-gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --podir="$PWD/po" .
+gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --extra-source=status-tray.js --extra-source=status-tray --extra-source=LICENSE --podir="$PWD/po" .
 gnome-extensions install snowfall@dingjingmaster.github.io.shell-extension.zip
 ```
 

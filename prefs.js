@@ -10,6 +10,8 @@ import {DURATION_STEP, MAX_DURATION, MIN_DURATION} from './ripple/constants.js';
 import EffectStorage from './ripple/core/effect/effect_storage.js';
 import {Keys as RippleKeys} from './ripple/enums.js';
 import {getDefaultsPath, getEffectsPath} from './ripple/utils/paths.js';
+import {StatusTrayPreferences} from './status-tray/prefs.js';
+import {statusTraySchema} from './status-tray/settings.js';
 
 export default class IntegrationPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -46,6 +48,14 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         });
         window.add(ripple);
         this.fillRipplePage(window, ripple, settings, t);
+
+        const tray = new Adw.PreferencesPage({
+            name: 'status-tray',
+            title: t('Status Tray'),
+            icon_name: 'view-more-symbolic',
+        });
+        window.add(tray);
+        new StatusTrayPreferences().fillPage(window, tray, this.getSettings(statusTraySchema));
     }
 
     pageControls(window, page, settings) {
