@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Button} from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as Menu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {BingWallpaper} from './bing.js';
 import {Compiz} from './compiz.js';
 import {Snow} from './snow.js';
 
@@ -16,9 +17,10 @@ export default class Integration extends Extension {
     enable() {
         this.settings = this.getSettings();
         this.compiz = new Compiz(this.settings);
+        this.bing = new BingWallpaper(this.settings);
         this.snow = new Snow(this.settings, this.dir.get_child('snowflake.svg'));
         this.changed = this.settings.connect('changed', (_settings, key) => {
-            if (key.startsWith('compiz-'))
+            if (key.startsWith('compiz-') || key.startsWith('bing-'))
                 return;
             if (key === 'clear-counter')
                 this.snow.clear();
@@ -93,7 +95,8 @@ export default class Integration extends Extension {
         this.indicator?.destroy();
         this.snow.destroy();
         this.compiz.destroy();
-        this.compiz = null;
+        this.bing.destroy();
+        this.compiz = this.bing = null;
         this.indicator = this.icon = this.switches = this.intensities = this.snow = this.settings = null;
     }
 }

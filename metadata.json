@@ -1,7 +1,7 @@
 {
   "uuid": "snowfall@dingjingmaster.github.io",
   "name": "GNOME Shell Integration",
-  "description": "Desktop snowfall and Compiz-style wobbly windows.",
+  "description": "Desktop snowfall, Compiz-style wobbly windows, and Bing’s daily wallpaper.",
   "shell-version": [
     "50"
   ],

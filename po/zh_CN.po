@@ -165,3 +165,48 @@ msgstr "垂直网格数"
 
 msgid "Reset window effect settings"
 msgstr "重置窗口效果设置"
+
+msgid "Bing Wallpaper"
+msgstr "必应壁纸"
+
+msgid "Wallpaper"
+msgstr "壁纸"
+
+msgid "Use Bing’s daily wallpaper"
+msgstr "使用必应每日壁纸"
+
+msgid "Market code"
+msgstr "地区代码"
+
+msgid "For example, zh-CN or en-US. Leave empty for automatic selection."
+msgstr "例如 zh-CN 或 en-US。留空则自动选择。"
+
+msgid "Resolution"
+msgstr "分辨率"
+
+msgid "4K (UHD)"
+msgstr "4K（超高清）"
+
+msgid "Full HD (1920 × 1080)"
+msgstr "全高清（1920 × 1080）"
+
+msgid "Current wallpaper"
+msgstr "当前壁纸"
+
+msgid "Refresh now"
+msgstr "立即刷新"
+
+msgid "Available when the extension is running"
+msgstr "扩展运行后可用"
+
+msgid "Bing Wallpaper is off"
+msgstr "必应壁纸已关闭"
+
+msgid "The original Bing Wallpaper extension is active"
+msgstr "原版必应壁纸扩展正在运行"
+
+msgid "Checking for a new wallpaper…"
+msgstr "正在检查新壁纸…"
+
+msgid "Could not update the wallpaper. The current image was kept."
+msgstr "壁纸更新失败，已保留当前图片。"

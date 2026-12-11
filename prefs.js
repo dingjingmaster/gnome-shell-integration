@@ -25,6 +25,14 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         });
         window.add(compiz);
         this.fillCompizPage(window, compiz, settings, t);
+
+        const bing = new Adw.PreferencesPage({
+            name: 'bing',
+            title: t('Bing Wallpaper'),
+            icon_name: 'preferences-desktop-wallpaper-symbolic',
+        });
+        window.add(bing);
+        this.fillBingPage(window, bing, settings, t);
     }
 
     pageControls(window, page, settings) {
@@ -172,4 +180,65 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         });
         tuning.add(reset);
     }
+    fillBingPage(window, page, settings, t) {
+        const {group, addSwitch, subscriptions} = this.pageControls(window, page, settings);
+        const source = group(t('Wallpaper'));
+        addSwitch(source, 'bing-enabled', t('Use Bing’s daily wallpaper'));
+
+        const market = new Adw.EntryRow({
+            title: t('Market code'),
+            tooltip_text: t('For example, zh-CN or en-US. Leave empty for automatic selection.'),
+            text: settings.get_string('bing-market'),
+            show_apply_button: true,
+        });
+        market.connect('apply', () => {
+            const value = market.text.trim();
+            if (value && !/^[a-z]{2}-[a-z]{2}$/i.test(value)) {
+                market.add_css_class('error');
+                return;
+            }
+            market.remove_css_class('error');
+            const code = value ? `${value.slice(0, 2).toLowerCase()}-${value.slice(3).toUpperCase()}` : '';
+            settings.set_string('bing-market', code);
+            market.text = code;
+        });
+        source.add(market);
+
+        const resolutions = ['UHD', '1920x1080'];
+        const resolution = new Adw.ComboRow({
+            title: t('Resolution'),
+            model: Gtk.StringList.new([t('4K (UHD)'), t('Full HD (1920 × 1080)')]),
+            selected: resolutions.indexOf(settings.get_string('bing-resolution')),
+        });
+        resolution.connect('notify::selected', () => {
+            settings.set_string('bing-resolution', resolutions[resolution.selected]);
+        });
+        source.add(resolution);
+
+        const current = new Adw.ActionRow({title: t('Current wallpaper'), use_markup: false});
+        source.add(current);
+
+        const refresh = new Adw.ButtonRow({title: t('Refresh now')});
+        refresh.connect('activated', () => {
+            settings.set_uint('bing-refresh', (settings.get_uint('bing-refresh') + 1) >>> 0);
+        });
+        source.add(refresh);
+
+        const messages = {
+            idle: t('Available when the extension is running'),
+            off: t('Bing Wallpaper is off'),
+            standby: t('The original Bing Wallpaper extension is active'),
+            updating: t('Checking for a new wallpaper…'),
+            failed: t('Could not update the wallpaper. The current image was kept.'),
+        };
+        const sync = () => {
+            const status = settings.get_string('bing-status');
+            current.subtitle = status === 'ready' ? settings.get_string('bing-attribution') : (messages[status] ?? '');
+            refresh.sensitive = status === 'ready' || status === 'failed';
+        };
+        for (const key of ['bing-status', 'bing-attribution'])
+            subscriptions.push(settings.connect(`changed::${key}`, sync));
+        sync();
+    }
+
 }
