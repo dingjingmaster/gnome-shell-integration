@@ -9,6 +9,7 @@ import * as Menu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {BingWallpaper} from './bing.js';
 import {Compiz} from './compiz.js';
+import {Ripple} from './ripple.js';
 import {Snow} from './snow.js';
 
 const levels = ['off', 'light', 'steady', 'heavy', 'variable'];
@@ -16,11 +17,26 @@ const levels = ['off', 'light', 'steady', 'heavy', 'variable'];
 export default class Integration extends Extension {
     enable() {
         this.settings = this.getSettings();
+        this.ripple = new Ripple(this.settings, this.path, this.gettext.bind(this));
+        this.sessionChanged = Main.sessionMode.connect('updated', () => this.syncSession());
+        this.syncSession();
+    }
+
+    syncSession() {
+        if (Main.sessionMode.currentMode === 'unlock-dialog') {
+            if (this.snow)
+                this.stopDesktop();
+        } else if (!this.snow) {
+            this.startDesktop();
+        }
+    }
+
+    startDesktop() {
         this.compiz = new Compiz(this.settings);
         this.bing = new BingWallpaper(this.settings);
         this.snow = new Snow(this.settings, this.dir.get_child('snowflake.svg'));
         this.changed = this.settings.connect('changed', (_settings, key) => {
-            if (key.startsWith('compiz-') || key.startsWith('bing-'))
+            if (key.startsWith('compiz-') || key.startsWith('bing-') || key.startsWith('ripple-'))
                 return;
             if (key === 'clear-counter')
                 this.snow.clear();
@@ -89,6 +105,14 @@ export default class Integration extends Extension {
     }
 
     disable() {
+        Main.sessionMode.disconnect(this.sessionChanged);
+        if (this.snow)
+            this.stopDesktop();
+        this.ripple.destroy();
+        this.ripple = this.settings = null;
+    }
+
+    stopDesktop() {
         Main.wm.removeKeybinding('toggle-shortcut');
         Main.wm.removeKeybinding('clear-shortcut');
         this.settings.disconnect(this.changed);
@@ -97,6 +121,6 @@ export default class Integration extends Extension {
         this.compiz.destroy();
         this.bing.destroy();
         this.compiz = this.bing = null;
-        this.indicator = this.icon = this.switches = this.intensities = this.snow = this.settings = null;
+        this.indicator = this.icon = this.switches = this.intensities = this.snow = null;
     }
 }

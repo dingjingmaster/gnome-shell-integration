@@ -1,6 +1,6 @@
 # GNOME Shell Integration
 
-GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」和「必应壁纸」三个标签页。
+GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz 窗口效果」「必应壁纸」和「涟漪」四个标签页。
 
 ## 飘雪
 
@@ -16,12 +16,18 @@ GNOME Shell 50 扩展，在同一个设置窗口中提供「飘雪」「Compiz �
 
 自动更新桌面日图，设置页可选地区和 4K / 全高清分辨率，也可立即刷新并查看图片署名。地区留空时自动选择。原版必应壁纸运行时，集成版暂停更新。图片保存在 `${XDG_DATA_HOME:-~/.local/share}/gnome-shell-integration/bing`。
 
+## 涟漪
+
+壁纸切换和锁屏／解锁默认使用缩放模糊，弹出菜单默认使用涟漪。可在同一页调整效果、动画时长、电池选项和预览。继续读取 `~/.config/ripple_effects` 中的自定义着色器。原版 Ripple 运行时，集成版暂停接管过渡动画。
+
+着色器及过渡模块来自 Nick Redwill 的 Ripple（GPL-3.0）。
+
 ## 安装
 
 在项目根目录打包，然后在运行 GNOME Shell 50 的机器上安装生成的 ZIP。
 
 ```sh
-gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --podir="$PWD/po" .
+gnome-extensions pack --extra-source=snow.js --extra-source=snowflake.svg --extra-source=bing.js --extra-source=compiz.js --extra-source=compiz --extra-source=ripple.js --extra-source=ripple --podir="$PWD/po" .
 gnome-extensions install snowfall@dingjingmaster.github.io.shell-extension.zip
 ```
 

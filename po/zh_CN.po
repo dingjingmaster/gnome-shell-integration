@@ -210,3 +210,81 @@ msgstr "正在检查新壁纸…"
 
 msgid "Could not update the wallpaper. The current image was kept."
 msgstr "壁纸更新失败，已保留当前图片。"
+
+msgid "Ripple"
+msgstr "涟漪"
+
+msgid "Enable Ripple"
+msgstr "启用涟漪"
+
+msgid "Disable effects on battery"
+msgstr "使用电池时停用效果"
+
+msgid "Duration (ms)"
+msgstr "时长（毫秒）"
+
+msgid "Wallpaper transition"
+msgstr "壁纸切换"
+
+msgid "Reveal the new wallpaper"
+msgstr "以动画显示新壁纸"
+
+msgid "Pop-up menus"
+msgstr "弹出菜单"
+
+msgid "Lock screen"
+msgstr "锁屏"
+
+msgid "Animate on unlock"
+msgstr "解锁时播放动画"
+
+msgid "Enable transition"
+msgstr "启用过渡效果"
+
+msgid "Effects"
+msgstr "效果列表"
+
+msgid "With none selected, choose from all effects"
+msgstr "未选择时从全部效果中随机挑选"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Show effect outline"
+msgstr "显示效果轮廓"
+
+msgid "Preview effect"
+msgstr "预览效果"
+
+msgid "Play preview"
+msgstr "播放预览"
+
+msgid "Burn"
+msgstr "燃烧"
+
+msgid "Dissolve"
+msgstr "溶解"
+
+msgid "Glitch"
+msgstr "故障闪烁"
+
+msgid "Iris"
+msgstr "光圈"
+
+msgid "Melt (transition)"
+msgstr "融化"
+
+msgid "Page curl"
+msgstr "翻页"
+
+msgid "Tiles"
+msgstr "拼贴"
+
+msgid "Wipe left"
+msgstr "向左擦除"
+
+msgid "Zoom blur"
+msgstr "缩放模糊"
+
+msgid "Click to close the preview"
+msgstr "点击关闭预览"

@@ -6,6 +6,11 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {DURATION_STEP, MAX_DURATION, MIN_DURATION} from './ripple/constants.js';
+import EffectStorage from './ripple/core/effect/effect_storage.js';
+import {Keys as RippleKeys} from './ripple/enums.js';
+import {getDefaultsPath, getEffectsPath} from './ripple/utils/paths.js';
+
 export default class IntegrationPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const t = this.gettext.bind(this);
@@ -33,6 +38,14 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         });
         window.add(bing);
         this.fillBingPage(window, bing, settings, t);
+
+        const ripple = new Adw.PreferencesPage({
+            name: 'ripple',
+            title: t('Ripple'),
+            icon_name: 'preferences-desktop-effects-symbolic',
+        });
+        window.add(ripple);
+        this.fillRipplePage(window, ripple, settings, t);
     }
 
     pageControls(window, page, settings) {
@@ -239,6 +252,95 @@ export default class IntegrationPreferences extends ExtensionPreferences {
         for (const key of ['bing-status', 'bing-attribution'])
             subscriptions.push(settings.connect(`changed::${key}`, sync));
         sync();
+    }
+
+    fillRipplePage(window, page, settings, t) {
+        const {group, addSwitch, addNumber, subscriptions} = this.pageControls(window, page, settings);
+        const general = group(t('Behavior'));
+        addSwitch(general, 'ripple-enabled', t('Enable Ripple'));
+        addSwitch(general, RippleKeys.DISABLE_ON_BATTERY, t('Disable effects on battery'));
+
+        const duration = (section, key) =>
+            addNumber(section, key, t('Duration (ms)'), MIN_DURATION, MAX_DURATION, DURATION_STEP);
+        const sections = [
+            [t('Wallpaper transition'), RippleKeys.WALLPAPER_ENABLED, RippleKeys.WALLPAPER_DURATION,
+                RippleKeys.WALLPAPER_EFFECTS, RippleKeys.WALLPAPER_ANIMATE_NEW, t('Reveal the new wallpaper')],
+            [t('Pop-up menus'), RippleKeys.POPUP_ENABLED, RippleKeys.POPUP_DURATION, RippleKeys.POPUP_EFFECTS],
+            [t('Lock screen'), RippleKeys.LOCKSCREEN_ENABLED, RippleKeys.LOCKSCREEN_DURATION,
+                RippleKeys.LOCKSCREEN_EFFECTS, RippleKeys.LOCKSCREEN_ANIMATE_UNLOCK, t('Animate on unlock')],
+        ];
+        const lists = sections.map(([title, enabledKey, durationKey, effectsKey, extraKey, extraTitle]) => {
+            const section = group(title);
+            addSwitch(section, enabledKey, t('Enable transition'));
+            duration(section, durationKey);
+            if (extraKey)
+                addSwitch(section, extraKey, extraTitle);
+            const list = new Adw.ExpanderRow({title: t('Effects'), subtitle: t('With none selected, choose from all effects')});
+            section.add(list);
+            return [list, effectsKey];
+        });
+
+        const preview = group(t('Preview'));
+        duration(preview, RippleKeys.PREVIEW_DURATION);
+        addSwitch(preview, RippleKeys.PREVIEW_OUTLINE, t('Show effect outline'));
+        const selection = new Adw.ComboRow({title: t('Preview effect')});
+        const play = new Adw.ButtonRow({title: t('Play preview'), sensitive: false});
+        preview.add(selection);
+        preview.add(play);
+
+        const labels = new Map([
+            ['burn', t('Burn')], ['dissolve', t('Dissolve')], ['glitch', t('Glitch')],
+            ['iris', t('Iris')], ['melt', t('Melt (transition)')], ['page curl', t('Page curl')],
+            ['ripple', t('Ripple')], ['tiles', t('Tiles')], ['wipe left', t('Wipe left')],
+            ['zoom blur', t('Zoom blur')],
+        ]);
+        const storage = new EffectStorage(getEffectsPath(), getDefaultsPath(this.path));
+        let closed = false;
+        window.connect('close-request', () => {
+            closed = true;
+            storage.stopWatching();
+            return false;
+        });
+        storage.load().then(() => {
+            if (closed)
+                return;
+            const names = storage.list().map(effect => effect.name);
+            for (const [list, key] of lists) {
+                for (const name of names) {
+                    const row = new Adw.SwitchRow({title: labels.get(name) ?? name, use_markup: false});
+                    row.active = settings.get_strv(key).includes(name);
+                    const id = row.connect('notify::active', () => {
+                        const selected = new Set(settings.get_strv(key));
+                        if (row.active)
+                            selected.add(name);
+                        else
+                            selected.delete(name);
+                        settings.set_strv(key, [...selected]);
+                    });
+                    subscriptions.push(settings.connect(`changed::${key}`, () => {
+                        GObject.signal_handler_block(row, id);
+                        row.active = settings.get_strv(key).includes(name);
+                        GObject.signal_handler_unblock(row, id);
+                    }));
+                    list.add_row(row);
+                }
+            }
+            selection.model = Gtk.StringList.new(names.map(name => labels.get(name) ?? name));
+            const syncPreview = () => {
+                play.sensitive = !!names[selection.selected] && settings.get_boolean('ripple-active');
+            };
+            selection.connect('notify::selected', syncPreview);
+            subscriptions.push(settings.connect('changed::ripple-active', syncPreview));
+            syncPreview();
+            play.connect('activated', () => {
+                const name = names[selection.selected];
+                if (name && settings.get_boolean('ripple-active'))
+                    settings.set_string(RippleKeys.PREVIEW_NAME, name);
+            });
+        }).catch(error => {
+            if (!closed)
+                console.warn(`Ripple: ${error.message}`);
+        });
     }
 
 }

@@ -1,10 +1,14 @@
 {
   "uuid": "snowfall@dingjingmaster.github.io",
   "name": "GNOME Shell Integration",
-  "description": "Desktop snowfall, Compiz-style wobbly windows, and Bing’s daily wallpaper.",
+  "description": "Desktop snowfall, Compiz-style windows, Bing wallpaper, and Ripple transitions.",
   "shell-version": [
     "50"
   ],
   "settings-schema": "org.gnome.shell.extensions.dingjing-snowfall",
-  "gettext-domain": "snowfall@dingjingmaster.github.io"
+  "gettext-domain": "snowfall@dingjingmaster.github.io",
+  "session-modes": [
+    "user",
+    "unlock-dialog"
+  ]
 }
