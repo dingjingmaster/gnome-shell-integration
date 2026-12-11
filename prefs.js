@@ -4,19 +4,23 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-export default class SnowfallPreferences extends ExtensionPreferences {
+export default class IntegrationPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
-        const settings = this.getSettings();
         const t = this.gettext.bind(this);
+        const snowfall = new Adw.PreferencesPage({
+            name: 'snowfall',
+            title: t('Snowfall'),
+            icon_name: 'weather-snow-symbolic',
+        });
+        window.add(snowfall);
+        this.fillSnowfallPage(window, snowfall, this.getSettings(), t);
+    }
+
+    fillSnowfallPage(window, page, settings, t) {
         const subscriptions = [];
-        const page = title => {
-            const result = new Adw.PreferencesPage({title});
-            window.add(result);
-            return result;
-        };
-        const group = (parent, title) => {
+        const group = title => {
             const result = new Adw.PreferencesGroup({title});
-            parent.add(result);
+            page.add(result);
             return result;
         };
         const addSwitch = (section, key, title) => {
@@ -48,7 +52,7 @@ export default class SnowfallPreferences extends ExtensionPreferences {
             section.add(row);
         };
 
-        const fall = group(page(t('Snowfall')), t('Snow'));
+        const fall = group(t('Snow'));
         addSwitch(fall, 'enabled', t('Snow enabled'));
         const levels = ['off', 'light', 'steady', 'heavy', 'variable'];
         const intensity = new Adw.ComboRow({
@@ -65,7 +69,7 @@ export default class SnowfallPreferences extends ExtensionPreferences {
         addNumber(fall, 'flake-size', t('Flake size'), 0.5, 2.5, 0.1);
         addNumber(fall, 'wind', t('Wind'), 0, 3, 0.1);
 
-        const drifts = group(page(t('Drifts')), t('Accumulation'));
+        const drifts = group(t('Accumulation'));
         addSwitch(drifts, 'accumulate', t('Accumulate drifts'));
         addNumber(drifts, 'accumulation-speed', t('Accumulation speed'), 0.2, 6, 0.1);
         addSwitch(drifts, 'melt', t('Melt'));
@@ -75,8 +79,7 @@ export default class SnowfallPreferences extends ExtensionPreferences {
         addSwitch(drifts, 'dock-snow', t('On the dock / taskbar'));
         addNumber(drifts, 'ledge-depth', t('Window and dock drift height'), 3, 40, 1);
 
-        const systemPage = page(t('System'));
-        const system = group(systemPage, t('Behavior'));
+        const system = group(t('Behavior'));
         addSwitch(system, 'cursor-interaction', t('Cursor plows snow'));
         addSwitch(system, 'behind-windows', t('Snow behind windows'));
         addSwitch(system, 'hide-on-fullscreen', t('Hide in fullscreen apps'));
@@ -87,7 +90,7 @@ export default class SnowfallPreferences extends ExtensionPreferences {
             title: t('Keyboard shortcuts'),
             description: t('Use the format <Super><Alt>s and apply the change with the button on the right.'),
         });
-        systemPage.add(shortcuts);
+        page.add(shortcuts);
         addShortcut(shortcuts, 'toggle-shortcut', t('Toggle snow on/off'));
         addShortcut(shortcuts, 'clear-shortcut', t('Sweep away all snow'));
         window.connect('close-request', () => {
