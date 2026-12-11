@@ -1,5 +1,7 @@
 import Adw from 'gi://Adw';
+import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -13,10 +15,19 @@ export default class IntegrationPreferences extends ExtensionPreferences {
             icon_name: 'weather-snow-symbolic',
         });
         window.add(snowfall);
-        this.fillSnowfallPage(window, snowfall, this.getSettings(), t);
+        const settings = this.getSettings();
+        this.fillSnowfallPage(window, snowfall, settings, t);
+
+        const compiz = new Adw.PreferencesPage({
+            name: 'compiz',
+            title: t('Compiz Window Effects'),
+            icon_name: 'preferences-desktop-display-symbolic',
+        });
+        window.add(compiz);
+        this.fillCompizPage(window, compiz, settings, t);
     }
 
-    fillSnowfallPage(window, page, settings, t) {
+    pageControls(window, page, settings) {
         const subscriptions = [];
         const group = title => {
             const result = new Adw.PreferencesGroup({title});
@@ -29,10 +40,10 @@ export default class IntegrationPreferences extends ExtensionPreferences {
             section.add(row);
         };
         const addNumber = (section, key, title, lower, upper, step) => {
-            const integer = Number.isInteger(step);
+            const integer = settings.get_value(key).get_type_string() === 'i';
             const read = () => integer ? settings.get_int(key) : settings.get_double(key);
             const adjustment = new Gtk.Adjustment({lower, upper, step_increment: step, value: read()});
-            const row = new Adw.SpinRow({title, adjustment, digits: integer ? 0 : 1});
+            const row = new Adw.SpinRow({title, adjustment, digits: Number.isInteger(step) ? 0 : 1});
             row.connect('notify::value', () => {
                 const value = row.value;
                 if (integer)
@@ -43,6 +54,16 @@ export default class IntegrationPreferences extends ExtensionPreferences {
             subscriptions.push(settings.connect(`changed::${key}`, () => { row.value = read(); }));
             section.add(row);
         };
+        window.connect('close-request', () => {
+            for (const id of subscriptions.splice(0))
+                settings.disconnect(id);
+            return false;
+        });
+        return {group, addSwitch, addNumber, subscriptions};
+    }
+
+    fillSnowfallPage(window, page, settings, t) {
+        const {group, addSwitch, addNumber, subscriptions} = this.pageControls(window, page, settings);
         const addShortcut = (section, key, title) => {
             const row = new Adw.EntryRow({title, text: settings.get_strv(key)[0] ?? '', show_apply_button: true});
             row.connect('apply', () => {
@@ -88,15 +109,67 @@ export default class IntegrationPreferences extends ExtensionPreferences {
 
         const shortcuts = new Adw.PreferencesGroup({
             title: t('Keyboard shortcuts'),
-            description: t('Use the format <Super><Alt>s and apply the change with the button on the right.'),
+            description: GLib.markup_escape_text(
+                t('Use the format <Super><Alt>s and apply the change with the button on the right.'), -1),
         });
         page.add(shortcuts);
         addShortcut(shortcuts, 'toggle-shortcut', t('Toggle snow on/off'));
         addShortcut(shortcuts, 'clear-shortcut', t('Sweep away all snow'));
-        window.connect('close-request', () => {
-            for (const id of subscriptions.splice(0))
-                settings.disconnect(id);
-            return false;
+    }
+
+    fillCompizPage(window, page, settings, t) {
+        const {group, addSwitch, addNumber, subscriptions} = this.pageControls(window, page, settings);
+        const behavior = group(t('Behavior'));
+        addSwitch(behavior, 'compiz-enabled', t('Enable window effects'));
+        addSwitch(behavior, 'compiz-maximize', t('Maximize and restore effect'));
+        addSwitch(behavior, 'compiz-resize', t('Resize effect'));
+
+        const tuning = group(t('Animation'));
+        const keys = ['compiz-friction', 'compiz-spring', 'compiz-speed', 'compiz-mass'];
+        const presets = [
+            [1.5, 1.0, 6.0, 80.0],
+            [3.5, 3.8, 12.0, 70.0],
+            [5.0, 4.2, 15.0, 50.0],
+            [7.0, 5.5, 19.0, 25.0],
+        ];
+        const labels = [t('Subtle'), t('Realistic'), t('Exaggerated'), t('Extreme'), t('Custom')];
+        const preset = new Adw.ComboRow({title: t('Preset'), model: Gtk.StringList.new(labels)});
+        const syncPreset = () => {
+            const index = presets.findIndex(values => keys.every((key, i) => settings.get_double(key) === values[i]));
+            preset.selected = index < 0 ? presets.length : index;
+        };
+        syncPreset();
+        let applying = false;
+        const selection = preset.connect('notify::selected', () => {
+            const values = presets[preset.selected];
+            if (!values)
+                return;
+            applying = true;
+            keys.forEach((key, index) => settings.set_double(key, values[index]));
+            applying = false;
         });
+        for (const key of keys) {
+            subscriptions.push(settings.connect(`changed::${key}`, () => {
+                if (!applying) {
+                    GObject.signal_handler_block(preset, selection);
+                    syncPreset();
+                    GObject.signal_handler_unblock(preset, selection);
+                }
+            }));
+        }
+        tuning.add(preset);
+        addNumber(tuning, 'compiz-friction', t('Friction'), 1, 10, 0.1);
+        addNumber(tuning, 'compiz-spring', t('Spring strength'), 1, 10, 0.1);
+        addNumber(tuning, 'compiz-speed', t('Animation speed'), 2, 40, 0.1);
+        addNumber(tuning, 'compiz-mass', t('Mass'), 20, 80, 1);
+        addNumber(tuning, 'compiz-columns', t('Horizontal mesh divisions'), 3, 20, 1);
+        addNumber(tuning, 'compiz-rows', t('Vertical mesh divisions'), 3, 20, 1);
+
+        const reset = new Adw.ButtonRow({title: t('Reset window effect settings')});
+        reset.connect('activated', () => {
+            for (const key of [...keys, 'compiz-enabled', 'compiz-maximize', 'compiz-resize', 'compiz-columns', 'compiz-rows'])
+                settings.reset(key);
+        });
+        tuning.add(reset);
     }
 }

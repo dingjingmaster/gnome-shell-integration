@@ -7,15 +7,19 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Button} from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as Menu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {Compiz} from './compiz.js';
 import {Snow} from './snow.js';
 
 const levels = ['off', 'light', 'steady', 'heavy', 'variable'];
 
-export default class Snowfall extends Extension {
+export default class Integration extends Extension {
     enable() {
         this.settings = this.getSettings();
+        this.compiz = new Compiz(this.settings);
         this.snow = new Snow(this.settings, this.dir.get_child('snowflake.svg'));
         this.changed = this.settings.connect('changed', (_settings, key) => {
+            if (key.startsWith('compiz-'))
+                return;
             if (key === 'clear-counter')
                 this.snow.clear();
             this.snow.configure();
@@ -88,6 +92,8 @@ export default class Snowfall extends Extension {
         this.settings.disconnect(this.changed);
         this.indicator?.destroy();
         this.snow.destroy();
+        this.compiz.destroy();
+        this.compiz = null;
         this.indicator = this.icon = this.switches = this.intensities = this.snow = this.settings = null;
     }
 }

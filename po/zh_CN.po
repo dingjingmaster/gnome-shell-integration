@@ -111,3 +111,57 @@ msgstr "风力"
 
 msgid "Window and dock drift height"
 msgstr "窗口和程序坞积雪高度"
+
+msgid "Compiz Window Effects"
+msgstr "Compiz 窗口效果"
+
+msgid "Enable window effects"
+msgstr "启用窗口效果"
+
+msgid "Maximize and restore effect"
+msgstr "最大化和还原效果"
+
+msgid "Resize effect"
+msgstr "调整大小效果"
+
+msgid "Animation"
+msgstr "动画"
+
+msgid "Subtle"
+msgstr "轻微"
+
+msgid "Realistic"
+msgstr "自然"
+
+msgid "Exaggerated"
+msgstr "夸张"
+
+msgid "Extreme"
+msgstr "强烈"
+
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Preset"
+msgstr "预设"
+
+msgid "Friction"
+msgstr "摩擦力"
+
+msgid "Spring strength"
+msgstr "弹簧强度"
+
+msgid "Animation speed"
+msgstr "动画速度"
+
+msgid "Mass"
+msgstr "质量"
+
+msgid "Horizontal mesh divisions"
+msgstr "水平网格数"
+
+msgid "Vertical mesh divisions"
+msgstr "垂直网格数"
+
+msgid "Reset window effect settings"
+msgstr "重置窗口效果设置"

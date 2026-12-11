@@ -122,5 +122,47 @@
       <summary>Internal counter: any change sweeps the snow away</summary>
     </key>
 
+    <key name="compiz-enabled" type="b">
+      <default>true</default>
+    </key>
+
+    <key name="compiz-maximize" type="b">
+      <default>true</default>
+    </key>
+
+    <key name="compiz-resize" type="b">
+      <default>false</default>
+    </key>
+
+    <key name="compiz-friction" type="d">
+      <range min="1" max="10"/>
+      <default>3.5</default>
+    </key>
+
+    <key name="compiz-spring" type="d">
+      <range min="1" max="10"/>
+      <default>3.8</default>
+    </key>
+
+    <key name="compiz-speed" type="d">
+      <range min="2" max="40"/>
+      <default>12.0</default>
+    </key>
+
+    <key name="compiz-mass" type="d">
+      <range min="20" max="80"/>
+      <default>70.0</default>
+    </key>
+
+    <key name="compiz-columns" type="i">
+      <range min="3" max="20"/>
+      <default>6</default>
+    </key>
+
+    <key name="compiz-rows" type="i">
+      <range min="3" max="20"/>
+      <default>6</default>
+    </key>
+
   </schema>
 </schemalist>
